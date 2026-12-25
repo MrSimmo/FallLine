@@ -5,7 +5,7 @@ import { mulberry32 } from '../core/noise.js';
 const hz = (m) => 440 * Math.pow(2, (m - 69) / 12);
 // Chords as MIDI notes; the first is the bass root.
 const TRACKS = {
-  menu: { bpm: 84, chords: [[38, 57, 61, 64, 66], [35, 57, 62, 64, 66], [43, 59, 62, 66, 69], [45, 57, 61, 64, 71]], scale: [62, 64, 66, 69, 71, 74, 76, 78], drums: null, pad: 0.9, pluck: 0.6, lead: 0.35, seed: 3, swing: 0 },
+  menu: { gain: 1.9, bpm: 84, chords: [[38, 57, 61, 64, 66], [35, 57, 62, 64, 66], [43, 59, 62, 66, 69], [45, 57, 61, 64, 71]], scale: [62, 64, 66, 69, 71, 74, 76, 78], drums: null, pad: 0.9, pluck: 0.6, lead: 0.35, seed: 3, swing: 0 },
   dawn: { bpm: 96, chords: [[38, 57, 61, 64, 66], [35, 57, 62, 64, 66], [43, 59, 62, 66, 69], [45, 57, 61, 64, 71]], scale: [62, 64, 66, 69, 71, 74, 76, 78], drums: 'soft', pad: 0.9, pluck: 0.8, lead: 0.55, seed: 11, swing: 0.10 },
   bluebird: { bpm: 120, chords: [[40, 56, 59, 63, 66], [37, 56, 59, 64, 68], [45, 57, 61, 64, 68], [47, 57, 59, 63, 66]], scale: [64, 66, 68, 71, 73, 76, 78, 80], drums: 'house', pad: 0.6, pluck: 0.9, lead: 0.6, seed: 23, swing: 0.06 },
   storm: { bpm: 86, chords: [[36, 55, 58, 62, 63], [44, 55, 60, 63, 67], [41, 56, 60, 63, 67], [43, 55, 58, 62, 65]], scale: [60, 62, 63, 67, 70, 72, 74, 75], drums: 'trip', pad: 1.0, pluck: 0.55, lead: 0.5, seed: 31, swing: 0.14 },
@@ -47,7 +47,7 @@ export class Music {
       this.step = 0; this.next = c.currentTime + 0.08;
       this.delay.delayTime.value = (60 / this.track.bpm) * 0.75;
       this.compose();
-      this.out.gain.cancelScheduledValues(c.currentTime); this.out.gain.setTargetAtTime(1, c.currentTime, 0.5);
+      this.out.gain.cancelScheduledValues(c.currentTime); this.out.gain.setTargetAtTime(this.track.gain || 1, c.currentTime, 0.5);
       if (!this.timer) this.timer = setInterval(() => this.schedule(), 30);
     }, 700);
   }
@@ -87,20 +87,20 @@ export class Music {
     const drive = this.name === 'avalanche' || this.name === 'bluebird' || this.name === 'sunset';
     if (!menu || sect > 0) {
       const hit = drive ? (this.name === 'avalanche' ? i % 2 === 0 : i % 4 === 2 || i === 0 || (L > 0.5 && i % 4 === 3)) : i === 0 || i === 7 || (i === 10 && L > 0.3);
-      if (hit) this.bass(chord[0] + (drive && i % 8 === 6 ? 12 : 0), t, s16 * (drive ? 1.6 : 5), 0.30 + L * 0.12);
+      if (hit) this.bass(chord[0] + (drive && i % 8 === 6 ? 12 : 0), t, s16 * (drive ? 1.6 : 5), 0.19 + L * 0.07);
     }
     // Plucked arpeggio, busier with intensity.
     const dens = menu ? (i % 4 === 0 || i === 6 || i === 11) : L > 0.45 ? this.arpGate[i] : i % 2 === 0 && this.arpGate[i];
-    if (dens && !(menu && sect === 0 && i % 8)) this.pluck(chord[1 + (this.arp[i] % (chord.length - 1))] + (i % 8 > 5 ? 12 : 0) + (L > 0.7 ? 12 : 0), t, T.pluck * (0.05 + 0.045 * L) * (i % 4 === 0 ? 1.25 : 1), 900 + L * 3400);
+    if (dens && !(menu && sect === 0 && i % 8)) this.pluck(chord[1 + (this.arp[i] % (chord.length - 1))] + (i % 8 > 5 ? 12 : 0) + (L > 0.7 ? 12 : 0), t, T.pluck * (0.085 + 0.065 * L) * (i % 4 === 0 ? 1.25 : 1), 1300 + L * 4600);
     // Lead: absent in the first eight bars, then the motif.
-    if (sect > 0 || L > 0.6) for (const n of this.motif[Math.floor(bar / 2) % 4]) if (n.s === step % 32) this.lead(T.scale[n.i], t, s16 * (n.l + 1.2), T.lead * (0.045 + 0.05 * L));
+    if (sect > 0 || L > 0.6) for (const n of this.motif[Math.floor(bar / 2) % 4]) if (n.s === step % 32) this.lead(T.scale[n.i], t, s16 * (n.l + 1.2), T.lead * (0.075 + 0.06 * L));
     if (menu) return;
     const D = DRUMS[T.drums], fill = bar % 8 === 7 && i >= 12;
     const intro = bar < 2 && L < 0.35;
     if (D.k[i] === 'x' && !fill) this.kick(t, D.kg * (0.55 + 0.35 * L));
     if (!intro) {
-      if (D.s[i] === 'x' || (fill && L > 0.3)) this.snare(t, D.sg * (0.28 + 0.24 * L) * (fill ? 0.7 : 1));
-      if (D.h[i] !== '.' && (L > 0.15 || i % 4 === 2)) this.hat(t, D.h[i] === 'o' ? 0.16 : 0.045, (0.035 + 0.05 * L) * (i % 4 === 2 ? 1.3 : 0.8));
+      if (D.s[i] === 'x' || (fill && L > 0.3)) this.snare(t, D.sg * (0.40 + 0.34 * L) * (fill ? 0.7 : 1));
+      if (D.h[i] !== '.' && (L > 0.15 || i % 4 === 2)) this.hat(t, D.h[i] === 'o' ? 0.16 : 0.045, (0.09 + 0.10 * L) * (i % 4 === 2 ? 1.3 : 0.8));
     }
   }
 
@@ -110,7 +110,7 @@ export class Music {
   pad(chord, t, len, g) {
     const c = this.c, f = c.createBiquadFilter(), v = c.createGain(), end = t + len + 1.6;
     f.type = 'lowpass'; f.Q.value = 0.6; f.frequency.setValueAtTime(420, t); f.frequency.linearRampToValueAtTime(1100 + this.level * 1500, t + len * 0.5); f.frequency.linearRampToValueAtTime(480, end);
-    v.gain.setValueAtTime(0.0001, t); v.gain.linearRampToValueAtTime(g * 0.055, t + 1.1); v.gain.setValueAtTime(g * 0.055, t + len - 0.4); v.gain.linearRampToValueAtTime(0.0001, end);
+    v.gain.setValueAtTime(0.0001, t); v.gain.linearRampToValueAtTime(g * 0.085, t + 1.1); v.gain.setValueAtTime(g * 0.085, t + len - 0.4); v.gain.linearRampToValueAtTime(0.0001, end);
     for (const m of chord.slice(1)) for (const d of [-9, 8]) { const o = this.osc('sawtooth', hz(m), t, end, d), p = c.createStereoPanner(); p.pan.value = d / 16; o.connect(p).connect(f); }
     f.connect(v); v.connect(this.pump); v.connect(this.space);
   }
@@ -134,7 +134,7 @@ export class Music {
   }
   kick(t, g) {
     const c = this.c, o = c.createOscillator(), v = c.createGain();
-    o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(44, t + 0.11); this.env(v, t, 0.002, g * 0.62, 0.26); o.connect(v).connect(this.dry); o.start(t); o.stop(t + 0.32);
+    o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(44, t + 0.11); this.env(v, t, 0.002, g * 0.42, 0.24); o.connect(v).connect(this.dry); o.start(t); o.stop(t + 0.32);
     this.pump.gain.cancelScheduledValues(t); this.pump.gain.setValueAtTime(1 - 0.5 * g, t); this.pump.gain.linearRampToValueAtTime(1, t + 0.24);
   }
   hit(t, type, f, q, d, g, send) { const c = this.c, n = c.createBufferSource(), fl = c.createBiquadFilter(), v = c.createGain(); n.buffer = this.e.noise; fl.type = type; fl.frequency.value = f; fl.Q.value = q; this.env(v, t, 0.001, g, d); n.connect(fl).connect(v).connect(this.dry); if (send) { const w = c.createGain(); w.gain.value = send; v.connect(w).connect(this.space); } n.start(t, Math.random() * 2); n.stop(t + d + 0.05); }

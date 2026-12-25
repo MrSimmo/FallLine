@@ -35,8 +35,10 @@ export class Gfx {
   }
 
   async init({ forceWebGL = false } = {}) {
-    this.renderer = new THREE.WebGPURenderer({ canvas: this.canvas, antialias: false, forceWebGL, powerPreference: 'high-performance' });
-    await this.renderer.init();
+    try {
+      this.renderer = new THREE.WebGPURenderer({ canvas: this.canvas, antialias: false, forceWebGL, powerPreference: 'high-performance' });
+      await this.renderer.init();
+    } catch (e) { throw new Error('No WebGPU adapter or WebGL 2 context', { cause: e }); }
     this.isWebGPU = this.renderer.backend.isWebGPUBackend === true;
     this.renderer.toneMapping = THREE.NoToneMapping;
     this.renderer.shadowMap.enabled = true;

@@ -134,6 +134,7 @@ h2 { font-stretch: 118%; font-weight: 850; font-size: clamp(26px, 4vw, 52px); li
 @keyframes trick { 0% { opacity: 0; transform: translateX(-60px) skewX(12deg); } 9% { opacity: 1; transform: none; } 78% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translate(50px, 18px); } }
 #hud-toast { position: absolute; left: 0; right: 0; top: calc(var(--t) + 118px); display: grid; justify-items: center; }
 #hud-toast div { grid-area: 1 / 1; background: var(--ink); color: var(--snow); padding: 4px 14px; font-weight: 700; animation: toast 1.5s both; } #hud-toast .bad { background: var(--red); }
+.wave #hud-toast { top: calc(var(--t) + 164px); }
 @keyframes toast { 0% { opacity: 0; transform: translateY(10px); } 10%, 75% { opacity: 1; transform: none; } 100% { opacity: 0; } }
 #hud-count { position: absolute; inset: 0 0 16vh; display: grid; place-items: center; font-stretch: 125%; font-weight: 900; font-size: min(38vh, 34vw); line-height: 1; color: var(--snow); -webkit-text-stroke: .035em var(--ink); paint-order: stroke fill; }
 #hud-count div { grid-area: 1 / 1; animation: count .95s both; }
@@ -178,7 +179,7 @@ h2 { font-stretch: 118%; font-weight: 850; font-size: clamp(26px, 4vw, 52px); li
   #piste-map { gap: 2px; max-height: 38vh; } .run .name { font-size: 11.5px; padding: 2px 4px; letter-spacing: -.02em; } .run .name .medal { display: none; }
   .plate.big { font-size: 27px; padding: 8px 14px; } #hud-speed .big { min-width: 0; } #hud-speed small { font-size: 12px; margin-left: 3px; } .plate.small { font-size: 15px; padding: 4px 12px; }
   #hud-main { left: calc(var(--l) + 60px); transform: none; align-items: flex-start; } #hud-main .big { font-size: 23px; min-height: 48px; display: grid; align-items: center; } #hud-flow { width: 104px; }
-  #hud-wave { top: calc(var(--t) + 96px); } #hud-toast { top: calc(var(--t) + 160px); } #hud-course { bottom: 46%; }
+  #hud-wave { top: calc(var(--t) + 114px); } #hud-toast, .wave #hud-toast { top: calc(var(--t) + 172px); } #hud-course { bottom: 46%; }
   .touching #hud-prompt { bottom: calc(var(--b) + 200px); }
   #title-note { left: calc(var(--l) + 8px); right: auto; top: auto; position: static; align-self: flex-start; }
   #pause-keys { position: static; align-self: stretch; } .result { padding: 20px 20px 30px; gap: 14px; } #s-results { justify-content: flex-end; }
@@ -188,7 +189,7 @@ h2 { font-stretch: 118%; font-weight: 850; font-size: clamp(26px, 4vw, 52px); li
   .screen { gap: 12px; } .mark { font-size: clamp(40px, 17vh, 84px); } .fall { gap: 22px; } .flag { min-height: 44px; padding-block: 8px; font-size: 17px; } #s-title .fall { margin-bottom: 0; }
   #piste-map { max-height: none; min-height: 110px; } .run svg.line { min-height: 20px; } .disc { width: 44px; font-size: 20px; border-width: 3px; }
   #run-card { padding: 12px 18px; grid-template-columns: 1.3fr 1fr auto; } #run-card p { font-size: 14px; } #run-card .facts { font-size: 13px; } #run-card .times { display: none; }
-  .plate.big { font-size: 28px; } #hud-prompt { bottom: calc(var(--b) + 8px); padding: 8px 18px; font-size: 16px; } #hud-wave { top: calc(var(--t) + 82px); } #hud-toast { top: calc(var(--t) + 92px); } #hud-trick { top: 40%; }
+  .plate.big { font-size: 28px; } #hud-prompt { bottom: calc(var(--b) + 8px); padding: 8px 18px; font-size: 16px; } #hud-wave { top: calc(var(--t) + 82px); } #hud-toast { top: calc(var(--t) + 92px); } .wave #hud-toast { top: calc(var(--t) + 136px); } #hud-trick { top: 44%; }
   #hud-course { bottom: 34%; top: calc(var(--t) + 62px); }
   #s-pause { gap: 22px; } .result { width: min(680px, 100%); grid-template-columns: 1fr 1fr; padding: 14px 20px 26px; gap: 8px 24px; } .result h2, .result .actions, .result .unlock { grid-column: 1 / -1; } .result .time { font-size: 48px; } .medals { gap: 14px; } .medals svg { width: 40px; height: 40px; } .result .facts { font-size: 14px; }
   #s-results { justify-content: center; } .pad { width: 80px; height: 80px; } .pad.main { width: 98px; height: 98px; } #t-boost { right: calc(var(--r) + 104px); bottom: calc(var(--b) + 62px); }

@@ -48,8 +48,8 @@ export class AudioEngine {
   setVolume(music, sound) {
     this.vol = { music, sound };
     if (!this.ctx) return;
-    this.music.gain.setTargetAtTime(music * music * 0.62, now(this.ctx), 0.05);
-    this.sfx.gain.setTargetAtTime(sound * sound * 0.95, now(this.ctx), 0.05);
+    this.music.gain.setTargetAtTime(music * music * 2.1, now(this.ctx), 0.05);
+    this.sfx.gain.setTargetAtTime(sound * sound * 1.15, now(this.ctx), 0.05);
     this.send.gain.setTargetAtTime(Math.max(music * music * 0.6, sound * sound), now(this.ctx), 0.05);
   }
 
@@ -88,7 +88,7 @@ export class AudioEngine {
     const e = saturate(Math.abs(lean) * 1.3 - 0.12) * saturate(speed / 16);
     set(this.carve.g.gain, g * e * lerp(0.17, 0.09, deep), 0.035); set(this.carve.f.frequency, lerp(2300, 4600, e) - deep * 1200); set(this.carve.p.pan, clamp(lean * 0.5, -0.6, 0.6));
     set(this.scrape.g.gain, g * brake * saturate(speed / 9) * 0.46, 0.03); set(this.scrape.f.frequency, 620 + speed * 46);
-    set(this.rumble.g.gain, avalanche * 1.6, 0.25); set(this.rumble.f.frequency, 70 + avalanche * 170, 0.25);
+    set(this.rumble.g.gain, avalanche * 1.0, 0.25); set(this.rumble.f.frequency, 70 + avalanche * 170, 0.25);
   }
 
   // --- one-shot building blocks ---
@@ -108,26 +108,26 @@ export class AudioEngine {
     if (send) { const w = c.createGain(); w.gain.value = send; p.connect(w).connect(this.send); }
     n.start(s, Math.random() * 2); n.stop(s + a + d + 0.05);
   }
-  bell(f, g = 0.15, t = 0, send = 0.4) { this.tone({ f, d: 0.9, g, t, send }); this.tone({ f: f * 2.01, d: 0.45, g: g * 0.45, t, send }); this.tone({ f: f * 5.4, d: 0.09, g: g * 0.22, t }); }
+  bell(f, g0 = 0.15, t = 0, send = 0.4) { const g = g0 * 1.9; this.tone({ f, d: 0.9, g, t, send }); this.tone({ f: f * 2.01, d: 0.45, g: g * 0.45, t, send }); this.tone({ f: f * 5.4, d: 0.09, g: g * 0.22, t }); }
 
   play(name, a = {}) {
     if (!this.ready || this.ctx.state !== 'running') return;
     const penta = [0, 2, 4, 7, 9];
     switch (name) {
-      case 'move': this.tone({ f: 620, d: 0.05, g: 0.05, type: 'triangle' }); break;
-      case 'select': this.tone({ f: 392, d: 0.10, g: 0.10, type: 'triangle' }); this.tone({ f: 587, d: 0.16, g: 0.10, t: 0.055, type: 'triangle', send: 0.2 }); this.burst({ f: 2600, d: 0.05, g: 0.05 }); break;
-      case 'back': this.tone({ f: 440, f2: 300, d: 0.12, g: 0.08, type: 'triangle' }); break;
+      case 'move': this.tone({ f: 620, d: 0.05, g: 0.12, type: 'triangle' }); break;
+      case 'select': this.tone({ f: 392, d: 0.10, g: 0.24, type: 'triangle' }); this.tone({ f: 587, d: 0.16, g: 0.24, t: 0.055, type: 'triangle', send: 0.2 }); this.burst({ f: 2600, d: 0.05, g: 0.05 }); break;
+      case 'back': this.tone({ f: 440, f2: 300, d: 0.12, g: 0.18, type: 'triangle' }); break;
       case 'count': this.tone({ f: 440, d: 0.16, g: 0.24, type: 'square' }); this.tone({ f: 440, d: 0.3, g: 0.2, send: 0.2 }); break;
       case 'go': this.tone({ f: 880, d: 0.5, g: 0.2, type: 'square', send: 0.3 }); this.tone({ f: 880, d: 0.7, g: 0.22, send: 0.3 }); break;
       case 'pop': this.burst({ f: 500, f2: 1700, d: 0.17, g: 0.26 }); this.tone({ f: 130, f2: 260, d: 0.11, g: 0.18 }); if (a.perfect) this.bell(1046, 0.10); break;
       case 'land': { const k = saturate(a.impact / 13); this.tone({ f: 120, f2: 42, d: 0.22, g: 0.30 + k * 0.40 }); this.burst({ f: 900, f2: 300, d: 0.24 + k * 0.2, g: 0.20 + k * 0.32, q: 0.4 }); break; }
       case 'gate': this.bell(a.blue ? 784 : 659, 0.12); this.burst({ f: 3400, d: 0.05, g: 0.05 }); break;
       case 'clack': this.burst({ f: 1500, d: 0.05, g: 0.4, q: 2.5, pan: a.pan || 0 }); this.tone({ f: 340, f2: 210, d: 0.06, g: 0.2, type: 'square', pan: a.pan || 0 }); break;
-      case 'miss': this.tone({ f: 196, f2: 147, d: 0.34, g: 0.18, type: 'sawtooth' }); break;
+      case 'miss': this.tone({ f: 196, f2: 147, d: 0.34, g: 0.30, type: 'sawtooth' }); break;
       case 'crystal': { const n = a.n || 0; this.bell(784 * Math.pow(2, (penta[n % 5] + 12 * Math.min(1, Math.floor(n / 5))) / 12), 0.085, 0, 0.5); break; }
-      case 'near': this.burst({ f: 700, f2: 2300, a: 0.05, d: 0.22, g: 0.30, pan: (a.side || 0) * -0.7 }); break;
+      case 'near': this.burst({ f: 700, f2: 2300, a: 0.05, d: 0.26, g: 0.85, q: 0.5, pan: (a.side || 0) * -0.7 }); break;
       case 'trick': { const r = a.big ? [0, 4, 7, 11, 14] : [0, 4, 7]; r.forEach((s, i) => this.bell(523 * Math.pow(2, s / 12), 0.08, i * 0.055, 0.5)); break; }
-      case 'boost': this.burst({ f: 300, f2: 3600, a: 0.12, d: 0.55, g: 0.34, q: 0.7, send: 0.2 }); this.tone({ f: 110, f2: 330, d: 0.5, g: 0.16, type: 'sawtooth', send: 0.2 }); break;
+      case 'boost': this.burst({ f: 300, f2: 3600, a: 0.12, d: 0.55, g: 0.75, q: 0.5, send: 0.2 }); this.tone({ f: 110, f2: 330, d: 0.5, g: 0.22, type: 'sawtooth', send: 0.2 }); break;
       case 'crash': this.tone({ f: 95, f2: 32, d: 0.4, g: 0.6 }); this.burst({ f: 700, f2: 180, d: 0.6, g: 0.55, q: 0.4, send: 0.2 }); this.burst({ f: 2100, d: 0.10, g: 0.35, q: 3, t: 0.03 }); this.burst({ f: 500, d: 0.3, g: 0.3, t: 0.30 }); this.burst({ f: 420, d: 0.3, g: 0.22, t: 0.62 }); break;
       case 'bump': this.burst({ f: 420, d: 0.12, g: 0.3 }); this.tone({ f: 150, f2: 70, d: 0.1, g: 0.25 }); break;
       case 'brush': this.burst({ f: 3000, f2: 1400, d: 0.2, g: 0.22 }); break;

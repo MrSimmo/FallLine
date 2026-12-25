@@ -107,15 +107,17 @@ export class UI {
     const items = $$('button, input', root).filter((e) => e.offsetParent !== null);
     if (!items.length) return true;
     if (!a || !root.contains(a)) { items[0].focus({ focusVisible: true }); return true; }
-    const c = (e) => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
-    const [x, y] = c(a);
+    // Candidates must lie wholly past this element's edge; centres alone would jump sideways
+    // between items that are only slightly staggered.
+    const A = a.getBoundingClientRect(), mid = (r) => [r.left + r.width / 2, r.top + r.height / 2], [x, y] = mid(A);
     let best = null, bd = 1e9;
     for (const e of items) {
       if (e === a) continue;
-      const [ex, ey] = c(e), dx = ex - x, dy = ey - y;
-      const along = dir === 'right' ? dx : dir === 'left' ? -dx : dir === 'down' ? dy : -dy, off = dir === 'left' || dir === 'right' ? Math.abs(dy) : Math.abs(dx);
-      if (along <= 3) continue;
-      const d = along + off * 2.2;
+      const R = e.getBoundingClientRect(), [ex, ey] = mid(R), slack = 10;
+      const past = dir === 'right' ? R.left - A.right : dir === 'left' ? A.left - R.right : dir === 'down' ? R.top - A.bottom : A.top - R.bottom;
+      if (past < -slack) continue;
+      const off = dir === 'left' || dir === 'right' ? Math.abs(ey - y) : Math.abs(ex - x);
+      const d = Math.max(0, past) + off * (dir === 'left' || dir === 'right' ? 2.2 : 0.6);
       if (d < bd) { bd = d; best = e; }
     }
     if (best) { best.focus({ focusVisible: true }); best.scrollIntoView({ block: 'nearest' }); }
@@ -233,6 +235,7 @@ export class UI {
     this.el['hud-trick'].replaceChildren(); this.el['hud-toast'].replaceChildren(); this.el['hud-count'].replaceChildren();
     this.prompt(null);
     this.el['hud-wave'].hidden = mode !== 'avalanche';
+    this.el.hud.classList.toggle('wave', mode === 'avalanche');
     this.el['hud-course'].hidden = mode !== 'run';
     this.el['hud-sub'].textContent = mode === 'run' ? `Gate 0 of ${gates}` : '';
     this.crystal(0);
