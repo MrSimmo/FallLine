@@ -5,13 +5,13 @@
 
 export const RUNS = [
   {
-    id: 'first-light', name: 'First Light', grade: 'green', number: 1, env: 'dawn', seed: 1107,
+    id: 'first-light', name: 'First Light', grade: 'green', number: 1, env: 'dawn', seed: 1107, lift: 1,
     blurb: 'Wide corduroy above a sea of cloud. Learn to carve here.',
     sections: [['cruise', 220], ['cruise', 200], ['shelf', 240], ['rollers', 220], ['cruise', 180], ['glade', 200], ['ridge', 260], ['cruise', 240]],
     gateSpacing: 82, kickers: [430, 760, 1010, 1420], medals: [94, 82, 74],
   },
   {
-    id: 'bluebird', name: 'Bluebird', grade: 'blue', number: 2, env: 'bluebird', seed: 2291,
+    id: 'bluebird', name: 'Bluebird', grade: 'blue', number: 2, env: 'bluebird', seed: 2291, lift: -1,
     blurb: 'Hard sun, soft snow and more jumps than sense.',
     sections: [['cruise', 180], ['rollers', 260], ['steep', 200], ['bowl', 280], ['rollers', 240], ['shelf', 240], ['steep', 180], ['rollers', 240], ['cruise', 240]],
     gateSpacing: 84, kickers: [260, 520, 800, 1040, 1290, 1560, 1830], medals: [104, 92, 83],
@@ -29,7 +29,7 @@ export const RUNS = [
     gateSpacing: 86, kickers: [330, 760, 1080, 1320, 1620, 2010], medals: [118, 104, 94],
   },
   {
-    id: 'polaris', name: 'Polaris', grade: 'black', number: 5, env: 'night', seed: 9151,
+    id: 'polaris', name: 'Polaris', grade: 'black', number: 5, env: 'night', seed: 9151, lift: 1,
     blurb: 'Headlamp on. Steep, dark, and lit from above.',
     sections: [['cruise', 160], ['steep', 260], ['glade', 240], ['chute', 240], ['moguls', 180], ['steep', 280], ['ridge', 280], ['rollers', 240], ['chute', 220], ['steep', 240], ['cruise', 260]],
     gateSpacing: 82, kickers: [300, 610, 1240, 1500, 1790, 2050, 2280], medals: [122, 107, 97],

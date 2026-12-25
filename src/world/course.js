@@ -39,6 +39,8 @@ export class Course {
       }
     }
     this.featureCells = new Map();
+    // Side of the piste the chairlift runs on (0 = no lift).
+    this.liftSide = def.lift || 0;
     this.grow(this.endless ? 2400 : this.length + 1400);
   }
 

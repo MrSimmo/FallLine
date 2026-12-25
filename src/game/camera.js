@@ -18,7 +18,7 @@ export class CameraRig {
 
   baseFov(speed, boost) {
     const portrait = this.cam.aspect < 1;
-    const base = portrait ? 74 : this.cam.aspect > 2 ? 54 : 58;
+    const base = portrait ? 72 : this.cam.aspect > 2 ? 50 : 54;
     return base + (this.reduced ? 5 : 15) * smoothstep(8, 36, speed) + boost * (this.reduced ? 2 : 8);
   }
 
@@ -32,8 +32,8 @@ export class CameraRig {
   ideal(player, outPos, outLook) {
     const p = player.visual, sp = player.phys.speed;
     const portrait = this.cam.aspect < 1;
-    const dist = (portrait ? 6.4 : 5.0) + smoothstep(6, 36, sp) * 1.1 + this.air * 2.0;
-    const h = (portrait ? 2.5 : 1.85) + this.air * 0.85;
+    const dist = (portrait ? 5.6 : 4.3) + smoothstep(6, 36, sp) * 0.7 + this.air * 2.0;
+    const h = (portrait ? 2.3 : 1.72) + this.air * 0.85;
     const sx = Math.sin(this.yaw), sz = -Math.cos(this.yaw);
     outPos.set(p.x - sx * dist, p.y + h, p.z - sz * dist);
     const slope = player.phys.n;

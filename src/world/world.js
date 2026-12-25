@@ -8,6 +8,7 @@ import { Terrain } from './terrain.js';
 import { createSnowMaterial, snowUniforms } from './snow-material.js';
 import { Backdrop } from './backdrop.js';
 import { Forest } from './forest.js';
+import { Props } from './props.js';
 import { TrailMap } from '../fx/trail.js';
 import { Powder, Snowfall } from '../fx/particles.js';
 import { TILE, STRIDE, TRUNK_RADIUS, isRock } from './scatter.js';
@@ -27,6 +28,7 @@ export class World {
     this.terrain.listeners.remove = (x) => this.forest.removeTile(x);
     this.setupShadows(t);
     this.powder = new Powder(gfx.renderer, this.scene, t.particles);
+    this.props = new Props(this.scene, this.snow);
     this.snowfall = new Snowfall(this.scene, t.snowflakes);
   }
 
@@ -55,6 +57,7 @@ export class World {
     this.course = new Course(def);
     this.preset = this.atmosphere.set(def.env);
     this.gfx.applyEnvironment(ENVIRONMENTS[def.env]);
+    this.props.setCourse(this.course, def);
     this.backdrop.setSun(env.sunDir.value);
     this.backdrop.mesh.visible = this.backdrop.clouds.visible = this.preset.fog < 0.003;
     this.trail.clear();
@@ -83,6 +86,7 @@ export class World {
     this.ready = this.terrain.update(c.x, c.z);
     this.forest.update(this.camera);
     this.backdrop.update(this.camera, -focus.y);
+    this.props.update(dt, -focus.z, this.camera);
     this.atmosphere.follow(focus);
     this.gfx.updateSun(env.sunDir.value);
     this.trail.render(focus.x, focus.z);

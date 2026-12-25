@@ -37,6 +37,7 @@ export function scatterTile(course, ix, iz) {
       if (!course.endless && s > course.length - 25 && s < course.length + 110 && t < 26) continue; // finish area
       if (!course.endless && s > course.length + 90 && Math.abs(d) < 60) continue; // keep the valley view open
 
+      if (blocked(course, s, d, t, x, z)) continue;
       const clump = smoothstep(-0.42, 0.3, course.noise.n2(x / 46, z / 46));
       let p;
       if (t > 0) {
@@ -79,6 +80,7 @@ export function scatterTile(course, ix, iz) {
       const rock = course.sample('rock', s);
       if (t < 2.5) continue;
       if (!course.endless && s > course.length - 40 && s < course.length + 120 && t < 40) continue;
+      if (blocked(course, s, d, t, x, z)) continue;
       const p = rock * 0.34 * smoothstep(2, 14, t) + 0.012;
       if (hash2(gx, gz, seed + 11) > p) continue;
       const r = hash2(gx, gz, seed + 14);
@@ -87,6 +89,30 @@ export function scatterTile(course, ix, iz) {
     }
   }
   return new Float32Array(out);
+}
+
+// Keeps the lift line and the spots where chalets stand clear.
+function blocked(course, s, d, t, x, z) {
+  if (course.liftSide && s > -60 && Math.abs(d - course.liftSide * (course.width(s) + 15)) < 5.5) return true;
+  for (const h of chaletSites(course)) if ((x - h.x) ** 2 + (z - h.z) ** 2 < h.r * h.r) return true;
+  return false;
+}
+
+// Chalets are placed by rule so the worker and the renderer agree without sharing state.
+export function chaletSites(course) {
+  if (course.sites) return course.sites;
+  const list = (course.sites = []);
+  if (course.endless) return list;
+  const L = course.length;
+  const add = (s, side, off, scale, turn) => list.push({ s, x: course.center(s) + side * (course.width(s) + off), z: -s, side, scale, heading: -side * 0.9 + turn, r: 10 * scale });
+  add(L + 34, -1, 11, 1.1, 0.2); add(L + 58, 1, 14, 1.25, -0.1); add(L + 78, -1, 24, 1.0, 0.5); add(L + 104, 1, 3, 1.15, 0.2); add(L + 118, -1, -2, 1.3, 0.1); add(L + 12, 1, 24, 0.95, 0.3);
+  for (let k = 1; k < 5; k++) {
+    const s = (L * k) / 5 + (hash2(k, 4, course.seed) - 0.5) * 120;
+    const gentle = (v) => v > 0.2 && v < 0.6;
+    const side = gentle(course.sample('sideL', s)) && course.liftSide !== -1 ? -1 : gentle(course.sample('sideR', s)) && course.liftSide !== 1 ? 1 : 0;
+    if (side) add(s, side, 16, 0.9, hash2(k, 8, course.seed) - 0.5);
+  }
+  return list;
 }
 
 function nearJump(course, s, d) {

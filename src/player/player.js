@@ -142,7 +142,7 @@ export class Player {
 
     // Spray: thrown to the outside of the turn, from the length of the edge.
     const carve = Math.max(0, Math.abs(ph.lean) - 0.22) * saturate((speed - 6) / 16);
-    const amount = carve * 1.5 + slip * saturate(speed / 9) * 2.6 + ph.deep * saturate((speed - 5) / 20) * 0.75;
+    const amount = carve * 1.5 + slip * saturate(speed / 9) * 2.6 + ph.deep * saturate((speed - 5) / 20) * 0.34;
     if (amount > 0.02) {
       const side = slip > 0.2 ? Math.sign(ph.skid || 1) : Math.sign(ph.lean || 1);
       const sy = Math.sin(ph.yaw), cy = Math.cos(ph.yaw);
@@ -154,12 +154,12 @@ export class Player {
       const out = -side * (1.4 + speed * 0.13 * (carve + slip));
       const y = pos.y + 0.05;
       const ex = sy, ez = -cy;
-      this.powder.emit({ n: rate * dt * 0.62, x: pos.x - rx * side * 0.16 * -1 + ex * -0.35, y, z: pos.z - rz * side * 0.16 * -1 + ez * -0.35, jitter: 0.10, vx: v.x * fwd + rx * out, vy: v.y * fwd + 1.1 + speed * 0.075 * (amount * 0.5 + 0.4), vz: v.z * fwd + rz * out, spread: 0.9 + speed * 0.02, size: 0.17 + ph.deep * 0.10, life: 1.05 + ph.deep * 0.5, drag: 1.9, gravity: 3.6, ax: ex, az: ez, span: 0.8 });
+      this.powder.emit({ n: rate * dt * 0.62, x: pos.x - rx * side * 0.16 * -1 + ex * -0.35, y, z: pos.z - rz * side * 0.16 * -1 + ez * -0.35, jitter: 0.10, vx: v.x * fwd + rx * out, vy: v.y * fwd + 1.1 + speed * 0.075 * (amount * 0.5 + 0.4), vz: v.z * fwd + rz * out, spread: 0.9 + speed * 0.02, size: 0.13 + ph.deep * 0.06, life: 0.95 + ph.deep * 0.3, drag: 1.9, gravity: 3.6, ax: ex, az: ez, span: 0.8 });
       this.powder.emit({ n: rate * dt * 0.16, x: pos.x, y, z: pos.z, jitter: 0.10, vx: v.x * fwd + rx * out * 1.2, vy: v.y * fwd + 1.7 + speed * 0.06, vz: v.z * fwd + rz * out * 1.2, spread: 1.6, size: 0.016, life: 0.8, drag: 0.35, gravity: 9.8, kind: 1, ax: ex, az: ez, span: 0.8 });
     }
     if (speed > 9) {
       // A low haze behind the tails ties the skier to the ground.
-      this.powder.emit({ n: this.powder.count * 0.018 * saturate(speed / 30) * dt * 3, x: this.visual.x, y: this.visual.y + 0.04, z: this.visual.z + 0.5, jitter: 0.22, vx: ph.vel.x * 0.25, vy: ph.vel.y * 0.25 + 0.4, vz: ph.vel.z * 0.25, spread: 0.5, size: 0.15, life: 0.8, drag: 1.2, gravity: 1.0 });
+      this.powder.emit({ n: this.powder.count * 0.010 * saturate(speed / 30) * dt * 3, x: this.visual.x, y: this.visual.y + 0.04, z: this.visual.z + 0.5, jitter: 0.22, vx: ph.vel.x * 0.25, vy: ph.vel.y * 0.25 + 0.4, vz: ph.vel.z * 0.25, spread: 0.5, size: 0.09, life: 0.6, drag: 1.2, gravity: 1.0 });
     }
   }
 

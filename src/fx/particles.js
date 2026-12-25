@@ -128,7 +128,7 @@ export class Powder {
       const up3 = vuv.y.mul(0.5).add(0.5);
       const n = normalize(cameraWorldMatrix.mul(vec4(vuv.x, vuv.y, 0.7, 0)).xyz);
       const d = saturate(dot(n, env.sunDir).mul(0.5).add(0.5));
-      const c = env.ambient.mul(up3.mul(0.14).add(0.20)).add(env.sunColor.mul(d.mul(0.20).add(0.07).add(pow(toSun, 6.0).mul(0.34))));
+      const c = env.ambient.mul(up3.mul(0.16).add(0.24)).add(env.sunColor.mul(d.mul(0.22).add(0.13).add(pow(toSun, 6.0).mul(0.34))));
       return vec4(c.mul(0.98), a);
     })();
     // Leave motion vectors and normals of whatever is behind untouched.
