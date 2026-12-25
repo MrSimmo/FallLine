@@ -120,7 +120,8 @@ export class Powder {
       const soft = smoothstep(1.0, 0.0, r.add(puff.sub(0.5).mul(0.85)));
       const hard = smoothstep(1.0, 0.55, r);
       const fadeIn = smoothstep(0.0, 0.07, vAge), fadeOut = pow(vAge.oneMinus(), 1.35);
-      const cam = smoothstep(0.35, vSize.mul(1.1).add(0.9), vNear);
+      // Nothing large or bright right against the lens.
+      const cam = select(vKind.equal(1), smoothstep(1.2, 3.4, vNear), smoothstep(0.35, vSize.mul(1.1).add(0.9), vNear));
       const a = select(vKind.equal(1), hard.mul(0.95), select(vKind.equal(2), soft.mul(0.50), soft.mul(0.40))).mul(fadeIn).mul(fadeOut).mul(cam);
       // Lit like a small volume: top and sun side bright, underside in sky light, strong glow when backlit.
       const V3 = normalize(vWorld.sub(cameraPosition));

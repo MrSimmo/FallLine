@@ -111,11 +111,11 @@ function spruce({ H, R, whorls, boughs, droop, seed, snow, lod, bare = 0.07 }) {
       });
     }
   }
-  // Crown tip with its own cap.
-  const top = H * 0.95, tipR = R * 0.10;
-  const tip = b.v(0, H * 1.045, 0, 0, 1, 0, 1, 1, 1);
+  // Leader: starts inside the last whorl, so distant trees never show a gap below the tip.
+  const top = H * 0.86, tipR = R * 0.14;
+  const tip = b.v(0, H * 1.03, 0, 0, 1, 0, 1, 1, 1);
   const ring = [];
-  for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; ring.push(b.v(Math.cos(a) * tipR, top, Math.sin(a) * tipR, Math.cos(a), 0.5, Math.sin(a), 1, 0.9, 1)); }
+  for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; ring.push(b.v(Math.cos(a) * tipR, top, Math.sin(a) * tipR, Math.cos(a), 0.5, Math.sin(a), i % 2, 0.9, 1)); }
   for (let i = 0; i < 6; i++) b.t(tip, ring[(i + 1) % 6], ring[i]);
   return b.build();
 }

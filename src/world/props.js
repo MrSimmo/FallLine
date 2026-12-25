@@ -316,6 +316,8 @@ export class Props {
   setCourse(course, def) {
     this.course = course; this.def = def;
     this.cell = null;
+    // Batches a course does not use are never refilled, so empty them all here.
+    for (const b of [this.gates, this.poles, this.discs, this.nets, this.pylons, this.chairs, this.chalets, this.crystalMesh]) { b.begin(); b.end(); }
     for (const m of this.kickers.values()) { this.scene.remove(m.snow, m.paint); m.snow.geometry.dispose(); m.paint.geometry.dispose(); }
     this.kickers.clear();
     this.group.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
@@ -523,15 +525,15 @@ export class Props {
   }
 
   // --- start, finish, chalets, lift ---
-  banner(text, sub, w, h, color) {
-    const tex = canvasTexture(1024, Math.round((1024 * h) / w), (x, W, H) => {
+  banner(text, w, h, color, repeat = 1) {
+    const tex = canvasTexture(2048, Math.round((2048 * h) / w), (x, W, H) => {
       x.fillStyle = color; x.fillRect(0, 0, W, H);
       x.fillStyle = 'rgba(255,255,255,.14)';
-      for (let i = -4; i < 14; i++) { x.beginPath(); x.moveTo(i * 120, H); x.lineTo(i * 120 + 46, H); x.lineTo(i * 120 + 46 + H * 0.5, 0); x.lineTo(i * 120 + H * 0.5, 0); x.fill(); }
+      for (let i = -4; i < 28; i++) { x.beginPath(); x.moveTo(i * 120, H); x.lineTo(i * 120 + 46, H); x.lineTo(i * 120 + 46 + H * 0.5, 0); x.lineTo(i * 120 + H * 0.5, 0); x.fill(); }
       x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle';
-      x.font = cssFont(900, H * 0.62);
+      x.font = cssFont(900, H * 0.78);
       if ('fontStretch' in x) x.fontStretch = 'expanded';
-      x.fillText(text, W / 2, H * 0.54, W * 0.92);
+      for (let i = 0; i < repeat; i++) x.fillText(text, (W * (i + 0.5)) / repeat, H * 0.55, (W * 0.92) / repeat);
     });
     const m = new SoftMaterial();
     m.side = THREE.DoubleSide;
@@ -551,7 +553,7 @@ export class Props {
     for (const q of [-1, 1]) for (let i = 0; i < 5; i++) { const pz = 1.5 + i * 2.6, px = q * (2.3 + i * 0.25), gy = c.height(x + px, z + pz) - y; S.cyl(0.05, 0.05, 1.3, px, gy + 0.5, pz, WOOD2, 0, 6); if (i) S.box(0.03, 0.03, 2.65, q * (2.3 + (i - 0.5) * 0.25), gy + 0.98 - 0.5, pz - 1.3, RED, 0, 0.38); }
     const m = new THREE.Mesh(S.build(), this.staticMat);
     m.position.set(x, y, z); m.castShadow = m.receiveShadow = true;
-    const b = this.banner(def.name, '', 6.8, 0.95, GRADE_COLORS[def.grade]);
+    const b = this.banner(def.name, 6.8, 0.95, GRADE_COLORS[def.grade]);
     b.position.set(x, y + 4.45, z + 0.10); b.castShadow = true;
     this.group.add(m, b);
   }
@@ -577,7 +579,7 @@ export class Props {
     }
     const m = new THREE.Mesh(S.build(), this.staticMat);
     m.position.set(x, y, z); m.castShadow = m.receiveShadow = true;
-    const b = this.banner('Finish', '', W * 1.7, 1.55, '#0c1d38');
+    const b = this.banner('Finish', W * 1.96, 1.55, '#0c1d38', 3);
     b.position.set(x, y + 7.25, z + 0.58); b.castShadow = true;
     this.group.add(m, b);
     this.finishPos = new THREE.Vector3(x, y, z); this.finishW = W;

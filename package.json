@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "start": "node tools/serve.mjs",
-    "assets": "node tools/bake-assets.mjs",
+    "assets": "node tools/bake-mountains.mjs && node tools/bake-skier.mjs",
     "sw": "node tools/build-sw.mjs",
     "test": "playwright test"
   }

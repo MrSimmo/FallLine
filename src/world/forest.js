@@ -150,7 +150,7 @@ function cardMaterial(cards) {
   m.normalNode = normalize(cameraViewMatrix.mul(vec4(n, 0)).xyz);
   const tint = varying(iB.y);
   m.colorNode = vec4(col.rgb.div(max(col.a, 0.25)).mul(tint.mul(0.3).add(0.85)), col.a);
-  m.alphaTestNode = float(0.42);
+  m.alphaTestNode = float(0.36);
   m.lightingParams = { soft: smoothstep(0.2, 0.7, col.g), ao: float(0.86), through: float(0.3) };
   return m;
 }
@@ -257,7 +257,7 @@ export class Forest {
           if (isRock(kind) && d2 > m2 && scale < 1.1) continue;
           if (this.mid[kind].add(x, s[k + 1], z, scale, s[k + 4], s[k + 6], (s[k + 6] * 7.13) % 1, 0)) continue;
         }
-        if (isRock(kind)) continue;
+        if (isRock(kind) || kind === 4) continue; // bare snags are too thin to survive as cards
         const c = this.cards;
         const j = c.n;
         if (c.add(x, s[k + 1], z, scale, Math.floor(s[k + 4] / 6.2832 * VIEWS) % VIEWS, s[k + 6], CARD_KINDS.indexOf(kind), 0)) {

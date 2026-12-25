@@ -54,6 +54,16 @@ test('free ride picks its conditions, survives a crash and keeps crystals on qui
   clean(log);
 });
 
+test('changing mountain leaves nothing of the last one behind', async ({ page }) => {
+  const log = await open(page, { save: LEARNED });
+  const counts = () => page.evaluate(() => { const p = window.fallLine.world.props; return { pylons: p.pylons.n, chairs: p.chairs.n }; });
+  await page.evaluate(() => window.fallLine.game.startRun('first-light')); await waitState(page, 'play');
+  expect((await counts()).pylons).toBeGreaterThan(0);
+  await page.evaluate(() => window.fallLine.game.startRun('whiteout')); await waitState(page, 'intro'); await waitState(page, 'play');
+  expect(await counts()).toEqual({ pylons: 0, chairs: 0 });
+  clean(log);
+});
+
 test('keyboard alone: menus, steering, jump, pause and resume', async ({ page }) => {
   const log = await open(page);
   await page.keyboard.press('ArrowDown'); await page.keyboard.press('ArrowUp');
