@@ -1,48 +1,88 @@
-import * as THREE from 'three/webgpu';
-import { Gfx, fx } from './core/gfx.js';
-import { detectTier } from './core/quality.js';
+// Entry point: starts the renderer, loads assets, builds the game and runs the frame loop.
+import { Gfx } from './core/gfx.js';
+import { detectTier, TIERS } from './core/quality.js';
+import { Governor } from './core/governor.js';
+import { Save } from './core/storage.js';
+import { Input } from './core/input.js';
+import { AudioEngine } from './audio/audio.js';
 import { World } from './world/world.js';
-import { RUN_BY_ID, ENDLESS } from './world/runs.js';
 import { Rig, applyOutfit } from './player/rig.js';
 import { Player } from './player/player.js';
 import { OUTFITS } from './player/outfits.js';
-import { Input } from './core/input.js';
-import { Bot } from './game/bot.js';
+import { Ghost } from './game/ghost.js';
 import { CameraRig } from './game/camera.js';
+import { Game } from './game/game.js';
+import { UI } from './ui/ui.js';
+import { registerPWA } from './core/pwa.js';
 
-const q = new URLSearchParams(location.search);
-const gfx = new Gfx(document.getElementById('view'));
-await gfx.init({ forceWebGL: q.has('webgl') });
-gfx.setTier(q.get('tier') || detectTier(gfx.isWebGPU));
-await Rig.load(null, { low: gfx.tier.order === 0 });
-const world = new World(gfx);
-await world.init();
-gfx.buildPipeline(world.scene, world.camera);
-const size = () => { gfx.resize(innerWidth, innerHeight); world.resize(innerWidth / innerHeight); };
-size(); addEventListener('resize', size);
-const id = q.get('run') || 'first-light';
-world.load(RUN_BY_ID[id] || ENDLESS[id]);
-const player = new Player(world.scene, world, world.powder);
-applyOutfit(player.rig.uniforms, OUTFITS[Number(q.get('kit') || 0)]);
-player.reset(world.course, Number(q.get('s') || 4));
-const cam = new CameraRig(world.camera); cam.snap(player);
-const input = new Input(); input.active = true;
-const bot = q.has('bot') ? new Bot({}) : null;
-const forced = q.get('in') ? JSON.parse(q.get('in')) : null;
-let n = 0, last = performance.now(), sim = 0, t0 = last;
-const until = Number(q.get('until') || 1e9);
-gfx.renderer.setAnimationLoop(() => {
-  const now = performance.now(); let dt = Math.min(0.05, (now - last) / 1000); last = now;
-  if (world.ready >= 0.999 && sim < until) {
-    // Skips straight to a moment for screenshots.
-    const jumps = q.has('fast') && sim < until - 1.5 ? 6 : 1;
-    for (let i = 0; i < jumps; i++) { const step = jumps > 1 ? 1 / 60 : dt; player.update(step, forced || (bot ? bot.read(player.phys, world) : input.read(player.phys.grounded))); cam.update(step, player, world.course); sim += step; if (player.phys.crashed && player.ragdoll.time > 3) player.reset(world.course, player.phys.s + 5, 0); }
-  } else { if (!sim) cam.update(0.016, player, world.course); if (sim >= until) dt = 0; }
-  fx.speed.value = Math.max(0, (player.phys.speed - 18) / 22);
-  world.update(dt, player.visual, cam.vel);
-  gfx.render();
-  n++;
-  if (n % 60 === 0) { window.__fps = 60000 / (performance.now() - t0); t0 = performance.now(); }
-  window.__ready = sim >= Math.min(until, 1.5) || (sim === 0 && until === 1e9 && !bot) ? world.ready : 0; window.__frames = n;
+const query = new URLSearchParams(location.search);
+
+async function start() {
+  const save = new Save(), input = new Input(), audio = new AudioEngine();
+  const ui = new UI(save, audio, input);
+  const canvas = document.getElementById('view');
+  const gfx = new Gfx(canvas);
+  await gfx.init({ forceWebGL: query.has('webgl') });
+  const wanted = query.get('tier') || save.data.settings.quality;
+  gfx.setTier(TIERS[wanted] ? wanted : detectTier(gfx.isWebGPU));
+  ui.progress(0.15);
+
+  await Promise.all([Rig.load(null, { low: gfx.tier.order === 0 }), document.fonts ? document.fonts.load('800 40px Archivo').catch(() => {}) : null]);
+  ui.progress(0.35, 'Raising the mountains');
+  await nextFrame();
+  const world = new World(gfx);
+  await world.init();
+  ui.progress(0.55, 'Planting the forest');
+  await nextFrame();
+  gfx.buildPipeline(world.scene, world.camera);
+
+  const player = new Player(world.scene, world, world.powder);
+  const ghostRig = new Rig(world.scene, { ghost: true });
+  applyOutfit(ghostRig.uniforms, OUTFITS[0]);
+  const ghost = new Ghost(ghostRig), cam = new CameraRig(world.camera);
+  const game = new Game({ gfx, world, player, ghost, cam, input, audio, save, ui });
+  ui.bind(game);
+
+  const resize = () => { const w = innerWidth, h = innerHeight; gfx.resize(w, h); world.resize(w / h); };
+  resize();
+  addEventListener('resize', resize);
+  addEventListener('orientationchange', () => setTimeout(resize, 250));
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { if (!game.paused) game.togglePause(); audio.suspend(); } else if (audio.ctx) audio.unlock();
+  });
+  addEventListener('pagehide', () => { if (game.mode === 'free' && game.state === 'play') game.endFree(); });
+  gfx.renderer.onDeviceLost = (info) => {
+    // Nothing on the GPU survives; progress is already saved, so start afresh once.
+    console.warn('GPU device lost', info && info.message);
+    if (!sessionStorage.getItem('fall-line/lost')) { sessionStorage.setItem('fall-line/lost', '1'); location.reload(); } else window.__bootFail(window.__bootOld);
+  };
+
+  if (save.data.settings.tilt) input.setTilt(true);
+  const governor = new Governor(gfx, world);
+  game.title();
+
+  let last = performance.now(), shown = false;
+  const timing = { frames: 0, t0: last, fps: 0 };
+  gfx.renderer.setAnimationLoop(() => {
+    const now = performance.now(), raw = (now - last) / 1000, dt = Math.min(0.05, raw);
+    last = now;
+    game.frame(dt);
+    gfx.render();
+    governor.sample(raw, game.state === 'play' && !game.paused);
+    if (++timing.frames % 30 === 0) { timing.fps = 30000 / (now - timing.t0); timing.t0 = now; }
+    if (!shown) {
+      ui.progress(0.6 + 0.4 * Math.min(1, world.ready || 0));
+      if (!game.loading) { shown = true; window.__booted = true; ui.bootDone(); }
+    }
+  });
+
+  registerPWA(ui);
+  // Handle for the automated tests and for poking about in the console.
+  window.fallLine = { game, world, gfx, save, ui, input, audio, governor, timing };
+}
+const nextFrame = () => new Promise((r) => { requestAnimationFrame(() => r()); });
+
+start().catch((e) => {
+  console.error(e);
+  window.__bootFail(/webgl|webgpu|context|adapter/i.test(String(e && e.message)) ? window.__bootOld : 'The game could not start. Reload to try again.');
 });
-window.__w = world; window.__gfx = gfx; window.__p = player; window.__cam = cam;

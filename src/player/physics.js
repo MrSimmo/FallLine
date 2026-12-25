@@ -27,7 +27,7 @@ export class SkierPhysics {
     this.tuck = 0; this.brake = 0; this.skid = 0; this.lean = 0; this.boost = 0; this.switchYaw = 0; this.switchT = 0;
     this.grab = null; this.grabT = 0; this.bump = 0; this.deep = 0; this.stun = 0;
     this.crashed = false; this.frozen = false; this.onKicker = false; this.launchKicker = false;
-    this.lastTree = null; this.loose = false;
+    this.lastTree = null; this.loose = false; this.grace = 0;
     this.vel.x = this.vel.y = this.vel.z = 0;
     this.events.length = 0;
     if (course) {
@@ -35,6 +35,17 @@ export class SkierPhysics {
       this.pos.y = course.ground(this.pos.x, this.pos.z);
       course.groundNormal(this.pos.x, this.pos.z, this.n);
     }
+  }
+
+  // Back on the skis after a fall, already moving.
+  respawn(s, speed = 9) {
+    const c = this.course;
+    this.reset(c, s, c.line(s));
+    const n = this.n;
+    const fz = -1, fy = -(fz * n.z) / n.y, l = Math.hypot(fz, fy);
+    this.vel.z = (fz / l) * speed; this.vel.y = (fy / l) * speed; this.speed = speed;
+    this.yaw = Math.atan(c.lineX(s + 8) - c.lineX(s)) * 0.12;
+    this.grace = 1.4;
   }
 
   emit(type, data = {}) { this.events.push({ type, ...data }); }
@@ -286,6 +297,7 @@ export class SkierPhysics {
   }
 
   collide(world) {
+    if (this.grace > 0) { this.grace -= STEP; return; }
     const p = this.pos;
     const ix = Math.floor(p.x / TILE), iz = Math.floor(p.z / TILE);
     for (let j = -1; j <= 1; j++) {
@@ -328,6 +340,17 @@ export class SkierPhysics {
   bounds() {
     const c = this.course, s = this.s, d = this.pos.x - c.center(s), W = c.width(s);
     const out = Math.abs(d) - W;
+    // Safety nets stand where the ground falls away. They catch, slow and throw the skier back.
+    if (out > 2.3 && out < 7 && this.s > 20 && this.s < c.length - 5 && c.sample(d < 0 ? 'sideL' : 'sideR', s) < -0.30 && this.pos.y < c.height(this.pos.x, this.pos.z) + 1.25) {
+      const side = Math.sign(d), v = this.vel, slide = (c.center(s + 2) + side * c.width(s + 2) - c.center(s) - side * W) / 2;
+      const rel = v.x - slide * -v.z;
+      if (rel * side > 0) {
+        if (Math.abs(rel) > 1.5) this.emit('net', { force: Math.abs(rel) });
+        v.x -= rel * 1.45; v.z *= 0.90; v.y *= 0.90;
+        this.yaw = Math.atan2(v.x, -v.z);
+      }
+      this.pos.x = c.center(s) + side * (W + 2.3);
+    }
     if (out > OUT_OF_BOUNDS * 0.62) this.vel.x -= Math.sign(d) * (out - OUT_OF_BOUNDS * 0.62) * 0.10 * STEP * 10;
     if (out > OUT_OF_BOUNDS) this.emit('out');
   }

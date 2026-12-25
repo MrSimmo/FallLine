@@ -1,25 +1,33 @@
 // Screenshot helper for visual review; takes several views at once in one browser.
-//   node tools/shot.mjs out.png="<query>" [out2.png="<query>" ...]
-// Environment: W, H, DPR, ENGINE (chromium|webkit), SETTLE ms, WAIT ms, PORT, EVAL (js printed per page).
+//   node tools/shot.mjs 'out.png|<query>|<js to run once the game is up>' ...
+// The js runs in an async function with `f` = window.fallLine and `skip(seconds)`, which plays
+// the game forward quickly. Environment: W, H, DPR, ENGINE, PORT, TOUCH, SAVE (json).
 import { launch } from './browser.mjs';
 const E = process.env;
-const jobs = process.argv.slice(2).map((a) => { const i = a.indexOf('='); return { out: a.slice(0, i), query: a.slice(i + 1) }; });
+const jobs = process.argv.slice(2).map((a) => { const [out, query = '', js = ''] = a.split('|'); return { out, query, js }; });
 const browser = await launch(E.ENGINE || 'chromium');
-await Promise.all(jobs.map(async ({ out, query }) => {
-  const page = await browser.newPage({ viewport: { width: +(E.W || 1600), height: +(E.H || 900) }, deviceScaleFactor: +(E.DPR || 1) });
-  const logs = [];
+await Promise.all(jobs.map(async ({ out, query, js }) => {
+  const size = out.match(/(\d+)x(\d+)/);
+  const ctx = await browser.newContext({ viewport: { width: +(size ? size[1] : E.W || 1600), height: +(size ? size[2] : E.H || 900) }, deviceScaleFactor: +(E.DPR || 1), hasTouch: !!E.TOUCH, isMobile: !!E.TOUCH && E.ENGINE !== 'webkit', serviceWorkers: 'block' });
+  const page = await ctx.newPage(), logs = [];
+  if (E.SAVE) await page.addInitScript((s) => localStorage.setItem('fall-line/save', s), E.SAVE);
   page.on('console', (m) => { if (m.type() !== 'log' || E.LOG) logs.push(m.type() + ': ' + m.text().slice(0, 900)); });
-  // A page error ends the wait at once instead of running into the timeout.
   let fail; const failed = new Promise((_, r) => { fail = r; }); failed.catch(() => {});
   page.on('pageerror', (e) => { logs.push('pageerror: ' + (e.stack || e.message).slice(0, 900)); fail(e); });
   await page.goto(`http://localhost:${E.PORT || 8123}/?${query}`);
+  let res = '';
   try {
-    await Promise.race([failed, page.waitForFunction(() => window.__ready >= 0.999 && window.__frames > 30, null, { timeout: +(E.WAIT || 15000) })]);
-    await page.waitForTimeout(+(E.SETTLE || 1000));
-  } catch { logs.push('not ready: ' + await page.evaluate(() => `ready=${window.__ready} frames=${window.__frames}`)); }
-  const extra = E.EVAL ? JSON.stringify(await page.evaluate(E.EVAL)) : '';
+    await Promise.race([failed, page.waitForFunction(() => window.__booted || document.querySelector('#boot.failed'), null, { timeout: 25000 })]);
+    if (js) res = await Promise.race([failed, page.evaluate(`(async () => { const f = window.fallLine, g = f.game;
+      const raf = () => new Promise((r) => requestAnimationFrame(r)), wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const skip = async (sec) => { for (let i = 0; i < sec * 60; i++) { g.frame(1 / 60); if (i % 6 === 5) await raf(); } };
+      const until = async (fn, ms = 20000) => { const t = performance.now(); while (!fn()) { if (performance.now() - t > ms) throw new Error('until timed out: ' + fn); await raf(); } };
+      ${js} })()`)]);
+    await page.waitForTimeout(250);
+  } catch (e) { logs.push('stopped: ' + e.message.slice(0, 300)); }
   await page.screenshot({ path: out });
-  console.log(query, '| webgpu', await page.evaluate(() => window.__gfx?.isWebGPU), '| fps', Math.round(await page.evaluate(() => window.__fps)), extra);
+  console.log(out.split('/').pop(), '| webgpu', await page.evaluate(() => window.fallLine?.gfx.isWebGPU), '| fps', Math.round(await page.evaluate(() => window.fallLine?.timing.fps || 0)), res === undefined ? '' : JSON.stringify(res));
   if (logs.length) console.log([...new Set(logs)].slice(0, 8).join('\n'));
+  await ctx.close();
 }));
 await browser.close();

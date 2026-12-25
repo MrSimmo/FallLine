@@ -2,8 +2,20 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
 <title>Fall Line</title>
+<meta name="description" content="A downhill ski game. Carve, jump and race five runs, or outrun an avalanche. Plays offline.">
+<meta name="theme-color" content="#0b1f3a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Fall Line">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; worker-src 'self' blob:; connect-src 'self'">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./assets/icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./assets/icons/apple-touch-icon.png">
+<link rel="preload" href="./assets/fonts/archivo-wdth-wght.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="./css/main.css">
 <script type="importmap">
 { "imports": {
   "three": "./vendor/three/three.webgpu.js",
@@ -11,10 +23,98 @@
   "three/tsl": "./vendor/three/three.tsl.js"
 } }
 </script>
-<style>html,body{margin:0;height:100%;overflow:hidden;background:#dfe8f0}canvas{display:block;width:100vw;height:100vh}</style>
 </head>
 <body>
-<canvas id="view"></canvas>
+<canvas id="view" aria-label="The mountain"></canvas>
+
+<div id="hud" class="layer" hidden>
+  <button id="btn-pause" class="plate icon" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h4v14H7zM14 5h4v14h-4z"/></svg></button>
+  <div id="hud-main">
+    <div class="plate big"><span id="hud-time">0:00.00</span></div>
+    <div class="plate small" id="hud-sub"></div>
+    <div id="hud-delta" class="plate small" hidden></div>
+  </div>
+  <div id="hud-speed">
+    <div class="plate big"><span id="hud-kmh">0</span><small id="hud-unit">km/h</small></div>
+    <div id="hud-flow" role="img" aria-label="Flow"><i></i><i></i></div>
+    <div class="plate small" id="hud-crystals"><svg viewBox="0 0 12 18" aria-hidden="true"><path d="M6 0l5.5 9L6 18 .5 9z"/></svg><span>0</span></div>
+  </div>
+  <div id="hud-course" aria-hidden="true"><i class="you"></i><i class="ghost" hidden></i></div>
+  <div id="hud-wave" hidden><span></span><div><i></i></div></div>
+  <div id="hud-trick" aria-live="polite"></div>
+  <div id="hud-toast" aria-live="polite"></div>
+  <div id="hud-count" aria-live="assertive"></div>
+  <div id="hud-prompt" class="plate" hidden></div>
+</div>
+
+<div id="touch" class="layer" hidden>
+  <div id="stick-zone"></div>
+  <div id="stick"><b></b></div>
+  <button id="t-boost" class="pad" aria-label="Boost"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M6 33L20 20 6 7h9l14 13-14 13z"/><path d="M19 33l14-13L19 7h6l14 13-14 13z"/></svg><span>Boost</span></button>
+  <button id="t-jump" class="pad main" aria-label="Jump and grab"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5l14 15h-9v14H15V20H6z"/></svg><span>Jump</span></button>
+</div>
+
+<main id="screens" class="layer">
+  <section id="s-title" class="screen" hidden>
+    <h1 class="mark"><span>Fall</span> <span>Line</span><svg viewBox="0 0 600 40" preserveAspectRatio="none" aria-hidden="true"><path d="M0 9C120 9 150 26 290 26S470 12 600 12"/><path d="M0 20C120 20 150 37 290 37S470 23 600 23"/></svg></h1>
+    <nav class="fall" aria-label="Main menu">
+      <button class="flag red" data-go="runs">Race a run</button>
+      <button class="flag blue" data-go="avalanche">Outrun an avalanche</button>
+      <button class="flag blue" data-go="free">Ski free</button>
+      <div class="quiet"><button class="text" data-go="kit">Kit</button><button class="text" data-go="settings">Settings</button><button class="text" id="btn-install" hidden>Install</button></div>
+    </nav>
+    <p id="title-note"></p>
+  </section>
+
+  <section id="s-runs" class="screen" hidden>
+    <header><h2>Pick a run</h2><button class="text" data-go="title">Back</button></header>
+    <div id="piste-map" role="radiogroup" aria-label="Runs"></div>
+    <article id="run-card" class="panel"></article>
+  </section>
+
+  <section id="s-free" class="screen" hidden>
+    <header><h2>Ski free</h2><button class="text" data-go="title">Back</button></header>
+    <article class="panel">
+      <p>No clock and no finish. The mountain goes on for as long as you do.</p>
+      <div class="choices" id="free-env" role="radiogroup" aria-label="Conditions"></div>
+      <button class="flag red" id="btn-free">Start skiing</button>
+    </article>
+  </section>
+
+  <section id="s-kit" class="screen" hidden>
+    <header><h2>Kit</h2><button class="text" data-go="title">Back</button></header>
+    <article class="panel">
+      <p id="kit-count"></p>
+      <div id="kit-list" role="radiogroup" aria-label="Kits"></div>
+    </article>
+  </section>
+
+  <section id="s-settings" class="screen" hidden>
+    <header><h2>Settings</h2><button class="text" id="settings-back">Back</button></header>
+    <article class="panel" id="settings-body"></article>
+  </section>
+
+  <section id="s-pause" class="screen" hidden>
+    <h2>Paused</h2>
+    <nav class="fall" aria-label="Paused">
+      <button class="flag red" id="p-resume">Keep skiing</button>
+      <button class="flag blue" id="p-restart">Start again</button>
+      <div class="quiet"><button class="text" id="p-settings">Settings</button><button class="text" id="p-quit">Quit to menu</button></div>
+    </nav>
+    <dl id="pause-keys"></dl>
+  </section>
+
+  <section id="s-results" class="screen" hidden></section>
+</main>
+
+<div id="boot" class="layer">
+  <div class="mark"><span>Fall</span> <span>Line</span></div>
+  <div id="boot-bar" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100"><i></i></div>
+  <p id="boot-text">Grooming the piste</p>
+</div>
+<div id="update" class="plate" hidden><span>A new version is ready.</span><button class="text" id="btn-update">Restart now</button></div>
+
+<script src="./src/boot-guard.js"></script>
 <script type="module" src="./src/main.js"></script>
 </body>
 </html>
