@@ -413,7 +413,7 @@ export class Props {
 
   animateGates(dt) {
     this.gates.begin();
-    for (const g of this.activeGates || []) {
+    for (const g of (this.hideGates ? [] : this.activeGates) || []) {
       const st = this.gate(g.index), c = this.course;
       const x = c.center(g.s) + g.d, z = -g.s;
       for (const i of [0, 1]) {

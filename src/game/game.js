@@ -77,6 +77,7 @@ export class Game {
 
   attract() {
     if (this.state !== 'title') return;
+    this.world.props.hideGates = true; // the title camera flies where gates would stand
     this.player.phys.respawn(60, 14);
     this.player.visual.set(this.player.phys.pos.x, this.player.phys.pos.y, this.player.phys.pos.z);
     this.cam.cut('shot', attractShot());
@@ -109,6 +110,7 @@ export class Game {
 
   intro() {
     this.state = 'intro';
+    this.world.props.hideGates = false;
     this.score.reset(); this.rec.clear();
     this.time = 0; this.penalty = 0; this.gateIndex = 0; this.passed = 0; this.missed = 0; this.crystalRun = 0; this.crystalT = 0; this.falls = 0;
     const c = this.world.course;

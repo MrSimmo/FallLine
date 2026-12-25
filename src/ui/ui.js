@@ -125,6 +125,7 @@ export class UI {
   device() {
     const touch = this.input.device === 'touch';
     this.el.touch.hidden = !(touch && this.screen === 'hud');
+    document.documentElement.classList.toggle('touching', touch);
     if (this.promptKey) this.prompt(this.promptKey);
   }
 

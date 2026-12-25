@@ -21,10 +21,15 @@ export class Bot {
     }
     const look = clamp(phys.speed * 0.85, 9, 30);
     let tx = c.lineX(s + look);
+    // Aim straight at the next gate once it is within reach.
+    for (let i = Math.max(0, Math.floor(s / 100)); i <= Math.floor((s + look * 1.7) / 100); i++) {
+      const g = c.features(i).gates.find((q) => q.s > s + 1 && q.s < s + look * 1.7);
+      if (g) { const k = Math.min(1, look / (g.s - s)); tx = p.x + (c.center(g.s) + g.d - p.x) * k; break; }
+    }
     // Aim for a jump once it is close, otherwise the line.
     let ramp = null;
     for (let i = Math.floor(s / 100); i <= Math.floor((s + 60) / 100); i++) for (const k of c.features(Math.max(0, i)).kickers) if (k.s + k.len > s && k.s - s < 55) ramp = k;
-    if (ramp) tx = c.center(ramp.s) + ramp.d;
+    if (ramp && ramp.s - s < 34) tx = c.center(ramp.s) + ramp.d;
     // Trees near the path push the aim point aside.
     let push = 0;
     for (const t of world.obstaclesNear(p.x, p.z - look * 0.6, 7)) {

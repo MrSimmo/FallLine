@@ -53,9 +53,11 @@ h2 { font-stretch: 118%; font-weight: 850; font-size: clamp(26px, 4vw, 52px); li
 .quiet { display: flex; gap: 28px; flex-wrap: wrap; }
 
 #s-title { justify-content: space-between; }
-#s-title .mark { position: relative; width: max-content; max-width: 100%; }
-#s-title .mark svg { display: block; width: 100%; height: clamp(16px, 2.6vw, 38px); margin-top: .12em; overflow: visible; }
-#s-title .mark path { fill: none; stroke: var(--ink); stroke-width: 4; vector-effect: non-scaling-stroke; opacity: .85; stroke-dasharray: 640; animation: track 1.5s .15s cubic-bezier(.3, .1, .2, 1) backwards; }
+/* The wordmark is a race banner hung off the left edge, so it reads over snow, trees or sky. */
+#s-title .mark { position: relative; width: max-content; max-width: 100%; color: var(--snow); padding: .16em .42em .1em 0; isolation: isolate; }
+#s-title .mark::before { content: ""; position: absolute; inset: 0 0 0 -60vw; background: var(--ink); transform: skewX(var(--slope)); transform-origin: bottom; z-index: -1; }
+#s-title .mark svg { display: block; width: 100%; height: clamp(14px, 2.1vw, 30px); margin-top: .10em; overflow: visible; }
+#s-title .mark path { fill: none; stroke: var(--snow); stroke-width: 4; vector-effect: non-scaling-stroke; stroke-dasharray: 640; animation: track 1.5s .15s cubic-bezier(.3, .1, .2, 1) backwards; }
 @keyframes track { from { stroke-dashoffset: 640; } to { stroke-dashoffset: 0; } }
 #s-title .fall { margin-bottom: clamp(8px, 4vh, 48px); }
 #s-title .quiet { color: var(--ink); }
@@ -68,8 +70,8 @@ h2 { font-stretch: 118%; font-weight: 850; font-size: clamp(26px, 4vw, 52px); li
 #s-runs header, #s-free header, #s-kit header, #s-settings header { color: var(--ink); }
 #s-runs header .text, #s-free header .text, #s-kit header .text, #s-settings header .text { background-color: var(--snow); padding: 8px 14px; background-position: 14px calc(100% - 8px); background-size: calc(100% - 28px) 2px; }
 #s-runs h2, #s-free h2, #s-kit h2, #s-settings h2, #s-pause h2 { background: var(--snow); padding: .16em .34em .2em; margin-left: -.1em; }
-#piste-map { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: clamp(4px, 1.4vw, 20px); flex: 1 1 auto; min-height: 170px; max-height: 46vh; max-width: 1180px; }
-.run { position: relative; display: flex; flex-direction: column; align-items: center; min-width: 0; min-height: 0; padding: 0; transform: translateY(calc(var(--i) * clamp(0px, 1.6vh, 18px))); }
+#piste-map { --drop: clamp(0px, 1.6vh, 18px); padding-bottom: calc(var(--drop) * 4 + 6px); display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: clamp(4px, 1.4vw, 20px); flex: 1 1 auto; min-height: 170px; max-height: 46vh; max-width: 1180px; }
+.run { position: relative; display: flex; flex-direction: column; align-items: center; min-width: 0; min-height: 0; padding: 0; transform: translateY(calc(var(--i) * var(--drop))); }
 .run svg.line { flex: 1 1 auto; min-height: 0; width: 100%; overflow: visible; }
 .run .under { fill: none; stroke: var(--snow); stroke-width: 13; stroke-linecap: round; stroke-linejoin: round; }
 .run .over { fill: none; stroke: var(--g); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; transition: stroke-width .18s; }
@@ -130,10 +132,10 @@ h2 { font-stretch: 118%; font-weight: 850; font-size: clamp(26px, 4vw, 52px); li
 #hud-trick b::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--blue); transform: skewX(var(--slope)); } #hud-trick .perfect b::before { background: var(--red); } #hud-trick .sketchy b::before { background: var(--ink-soft); }
 #hud-trick span { position: relative; margin-top: -2px; background: var(--ink); color: var(--snow); padding: 3px 14px 4px; font-weight: 700; font-variant-numeric: tabular-nums; font-size: clamp(15px, 1.5vw, 20px); }
 @keyframes trick { 0% { opacity: 0; transform: translateX(-60px) skewX(12deg); } 9% { opacity: 1; transform: none; } 78% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translate(50px, 18px); } }
-#hud-toast { position: absolute; left: 0; right: 0; top: 20%; display: grid; justify-items: center; }
+#hud-toast { position: absolute; left: 0; right: 0; top: calc(var(--t) + 118px); display: grid; justify-items: center; }
 #hud-toast div { grid-area: 1 / 1; background: var(--ink); color: var(--snow); padding: 4px 14px; font-weight: 700; animation: toast 1.5s both; } #hud-toast .bad { background: var(--red); }
 @keyframes toast { 0% { opacity: 0; transform: translateY(10px); } 10%, 75% { opacity: 1; transform: none; } 100% { opacity: 0; } }
-#hud-count { position: absolute; inset: 0; display: grid; place-items: center; font-stretch: 125%; font-weight: 900; font-size: min(38vh, 34vw); line-height: 1; color: var(--snow); -webkit-text-stroke: .035em var(--ink); paint-order: stroke fill; }
+#hud-count { position: absolute; inset: 0 0 16vh; display: grid; place-items: center; font-stretch: 125%; font-weight: 900; font-size: min(38vh, 34vw); line-height: 1; color: var(--snow); -webkit-text-stroke: .035em var(--ink); paint-order: stroke fill; }
 #hud-count div { grid-area: 1 / 1; animation: count .95s both; }
 @keyframes count { 0% { opacity: 0; transform: scale(1.5); } 18% { opacity: 1; transform: none; } 70% { opacity: 1; } 100% { opacity: 0; transform: scale(.86); } }
 #hud-prompt { position: absolute; left: 50%; bottom: calc(var(--b) + 12vh); transform: translateX(-50%); font-size: clamp(17px, 1.6vw, 22px); font-weight: 650; padding: 12px 24px; text-align: center; max-width: 92vw; }
@@ -175,7 +177,9 @@ h2 { font-stretch: 118%; font-weight: 850; font-size: clamp(26px, 4vw, 52px); li
   #run-card { grid-template-columns: 1fr; gap: 14px; } #run-card .flag { justify-self: start; margin: 8px 0 12px; }
   #piste-map { gap: 2px; max-height: 38vh; } .run .name { font-size: 11.5px; padding: 2px 4px; letter-spacing: -.02em; } .run .name .medal { display: none; }
   .plate.big { font-size: 27px; padding: 8px 14px; } #hud-speed .big { min-width: 0; } #hud-speed small { font-size: 12px; margin-left: 3px; } .plate.small { font-size: 15px; padding: 4px 12px; }
-  #hud-main { top: calc(var(--t) + 58px); } #hud-wave { top: calc(var(--t) + 142px); } #hud-course { bottom: 42%; }
+  #hud-main { left: calc(var(--l) + 60px); transform: none; align-items: flex-start; } #hud-main .big { font-size: 23px; min-height: 48px; display: grid; align-items: center; } #hud-flow { width: 104px; }
+  #hud-wave { top: calc(var(--t) + 96px); } #hud-toast { top: calc(var(--t) + 160px); } #hud-course { bottom: 46%; }
+  .touching #hud-prompt { bottom: calc(var(--b) + 200px); }
   #title-note { left: calc(var(--l) + 8px); right: auto; top: auto; position: static; align-self: flex-start; }
   #pause-keys { position: static; align-self: stretch; } .result { padding: 20px 20px 30px; gap: 14px; } #s-results { justify-content: flex-end; }
   .medals svg { width: 46px; height: 46px; }
@@ -184,12 +188,11 @@ h2 { font-stretch: 118%; font-weight: 850; font-size: clamp(26px, 4vw, 52px); li
   .screen { gap: 12px; } .mark { font-size: clamp(40px, 17vh, 84px); } .fall { gap: 22px; } .flag { min-height: 44px; padding-block: 8px; font-size: 17px; } #s-title .fall { margin-bottom: 0; }
   #piste-map { max-height: none; min-height: 110px; } .run svg.line { min-height: 20px; } .disc { width: 44px; font-size: 20px; border-width: 3px; }
   #run-card { padding: 12px 18px; grid-template-columns: 1.3fr 1fr auto; } #run-card p { font-size: 14px; } #run-card .facts { font-size: 13px; } #run-card .times { display: none; }
-  .plate.big { font-size: 28px; } #hud-trick { top: 30%; } #hud-prompt { bottom: calc(var(--b) + 8px); padding: 8px 18px; font-size: 16px; } #hud-wave { top: calc(var(--t) + 82px); }
+  .plate.big { font-size: 28px; } #hud-prompt { bottom: calc(var(--b) + 8px); padding: 8px 18px; font-size: 16px; } #hud-wave { top: calc(var(--t) + 82px); } #hud-toast { top: calc(var(--t) + 92px); } #hud-trick { top: 40%; }
   #hud-course { bottom: 34%; top: calc(var(--t) + 62px); }
   #s-pause { gap: 22px; } .result { width: min(680px, 100%); grid-template-columns: 1fr 1fr; padding: 14px 20px 26px; gap: 8px 24px; } .result h2, .result .actions, .result .unlock { grid-column: 1 / -1; } .result .time { font-size: 48px; } .medals { gap: 14px; } .medals svg { width: 40px; height: 40px; } .result .facts { font-size: 14px; }
   #s-results { justify-content: center; } .pad { width: 80px; height: 80px; } .pad.main { width: 98px; height: 98px; } #t-boost { right: calc(var(--r) + 104px); bottom: calc(var(--b) + 62px); }
 }
-@media (max-height: 480px) and (max-width: 760px) { #hud-main { top: var(--t); } #hud-wave { top: calc(var(--t) + 78px); } }
 .reduced *, .reduced *::before, .reduced *::after { animation-duration: .01s !important; animation-delay: 0s !important; transition-duration: .01s !important; }
 .reduced #hud-trick > div { animation: hold 1.9s steps(1) both !important; } .reduced #hud-toast div { animation: hold 1.5s steps(1) both !important; } .reduced #hud-count div { animation: hold .95s steps(1) both !important; }
 @keyframes hold { from { opacity: 1; } to { opacity: 0; } }

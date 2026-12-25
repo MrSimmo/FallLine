@@ -3,7 +3,7 @@ import { clamp, saturate, smoothstep } from '../core/noise.js';
 
 export class Avalanche {
   constructor(powder) { this.powder = powder; this.active = false; }
-  start(s) { this.active = true; this.s = s - 62; this.t = 0; this.gap = 62; this.speed = 0; }
+  start(s) { this.active = true; this.s = s - 88; this.t = 0; this.gap = 88; this.speed = 0; }
   stop() { this.active = false; this.gap = 999; }
 
   update(dt, playerS, course, held) {
@@ -11,7 +11,7 @@ export class Avalanche {
     this.t += dt;
     if (!held) {
       // Builds for ninety seconds, then keeps creeping up so every run ends eventually.
-      let v = 17.5 + 8.5 * (1 - Math.exp(-this.t / 42)) + this.t * 0.022;
+      let v = 15.5 + 9.5 * (1 - Math.exp(-this.t / 42)) + this.t * 0.022;
       const gap = playerS - this.s;
       v += Math.max(0, gap - 95) * 0.16;            // never lets a good skier forget it
       v -= smoothstep(30, 8, gap) * 2.6;            // eases when close: tension, not a coin flip

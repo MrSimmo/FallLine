@@ -45,6 +45,7 @@ Hover or focus flexes a flag as if brushed (180 ms). Screens change with a 260 m
 
 ## 2. Components and patterns
 - **Flag button:** solid panel between two thin poles that stand above and below it. Red is the main action on a screen; at most one.
+- **Wordmark:** snow lettering on an ink race banner that hangs off the left edge, with two ski tracks beneath. Never set directly on the scene.
 - **Text button:** label with a 2px rule beneath, for quiet actions.
 - **Marker:** white ring, grade-coloured disc, number. Same drawing as the markers beside the piste.
 - **HUD plate:** skewed ink plate, snow text, no border.

@@ -95,7 +95,7 @@ export class Course {
     if (need <= this.n) return;
     if (need > this.cap) {
       const cap = Math.ceil(need * 1.6);
-      for (const k of ['base', 'cx', ...CHANNELS]) {
+      for (const k of ['base', 'cx', 'bank', ...CHANNELS]) {
         const a = new Float64Array(cap);
         if (this.t[k]) a.set(this.t[k]);
         this.t[k] = a;
@@ -129,14 +129,20 @@ export class Course {
       const wobble = 0.045 * N.n1(s / 60, 3) * start;
       const slope = Math.max(0.03, T.slope[i] + wobble);
       T.base[i] = i === 0 ? 0 : T.base[i - 1] - slope * STEP;
-      const m = smoothstep(20, 240, s);
-      T.cx[i] = m * (N.n1(s / 390, 1) * 105 + N.n1(s / 165, 2) * 30);
+      T.cx[i] = this.path(s);
+      // Curvature over a wide stencil: banking from neighbouring samples would step every 2 m.
+      T.bank[i] = clamp(((this.path(s + 16) - 2 * T.cx[i] + this.path(s - 16)) / 256) * 12, -0.12, 0.12);
     }
     this.n = need;
     if (this.baseOffset === undefined) {
       // Put the start gate at y = 0.
       this.baseOffset = this.rawBase(0);
     }
+  }
+
+  // Centre line of the piste.
+  path(s) {
+    return smoothstep(20, 240, s) * (this.noise.n1(s / 390, 1) * 72 + this.noise.n1(s / 175, 2) * 15);
   }
 
   rawBase(s) {
@@ -191,8 +197,7 @@ export class Course {
     const groom = L(T.groom);
 
     // Bank the corners: the outside edge of a bend is higher.
-    const curv = (this.t.cx[i + 1] - 2 * this.t.cx[i] + this.t.cx[i - 1]) / (STEP * STEP);
-    h -= clamp(curv * 9, -0.12, 0.12) * clamp(d, -W * 1.2, W * 1.2);
+    h -= L(T.bank) * clamp(d, -W * 1.2, W * 1.2);
 
     const mogul = L(T.mogul);
     if (mogul > 0.01) {
@@ -237,7 +242,7 @@ export class Course {
   // Lateral offset of the natural line. Gates, jumps and crystals all sit on it.
   line(s) {
     const W = this.width(s);
-    return clamp(this.noise.n1(s / 104, 5) * 1.25, -0.62, 0.62) * W * smoothstep(40, 130, s);
+    return this.noise.n1(s / 128, 5) * 0.62 * W * smoothstep(40, 130, s);
   }
 
   lineX(s) { return this.center(s) + this.line(s); }
@@ -300,7 +305,7 @@ export class Course {
     const g = this.def.gateSpacing;
     // Nudge gates off jumps: a gate on the ramp or in the landing zone cannot be aimed at.
     let s = k * g + (hash2(k, 12, this.seed) - 0.5) * 14;
-    for (const j of this.def.kickers) if (s > j - 12 && s < j + 58) s = s - j < 20 ? j - 14 : j + 60;
+    for (const j of this.def.kickers) if (s > j - 12 && s < j + 78) s = s - j < 24 ? j - 14 : j + 80;
     return s;
   }
 

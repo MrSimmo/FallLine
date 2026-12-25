@@ -12,6 +12,7 @@ export function registerPWA(ui) {
 
   if (!('serviceWorker' in navigator)) return;
   navigator.serviceWorker.register(new URL('../../sw.js', import.meta.url), { updateViaCache: 'none' }).then((reg) => {
+    if (!reg) return;
     const offer = (w) => {
       const bar = document.getElementById('update');
       const show = () => { if (ui.screen === 'title') bar.hidden = false; else setTimeout(show, 1500); };
