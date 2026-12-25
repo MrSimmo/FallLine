@@ -47,6 +47,8 @@ export class Save {
     let raw = null;
     try { raw = JSON.parse(localStorage.getItem(KEY)); } catch { raw = null; }
     this.data = clean(raw);
+    // Another tab saved: take its copy, or this tab would later write an old one over it.
+    addEventListener('storage', (e) => { if (e.key === KEY) { try { this.data = clean(JSON.parse(e.newValue)); } catch { /* keep ours */ } } });
   }
 
   write() {

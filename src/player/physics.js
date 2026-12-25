@@ -60,7 +60,7 @@ export class SkierPhysics {
     if (this.stun > 0) this.stun -= dt;
     if (this.boost > 0) this.boost = Math.max(0, this.boost - dt);
     if (this.grounded) this.groundStep(input, dt); else this.airStep(input, dt);
-    this.wasJump = input.jump;
+    this.wasJump = input.jump; this.lastX = input.x; this.lastY = input.y;
 
     p.x += v.x * dt; p.y += v.y * dt; p.z += v.z * dt;
     const g = c.ground(p.x, p.z);
@@ -201,6 +201,10 @@ export class SkierPhysics {
     this.onKicker = false;
     this.charge = 0;
     this.airJumpHeld = popped ? false : this.wasJump;
+    // Tuck, brake and steering held over a bump are skiing, not a trick: they count again once
+    // released. Steering into a deliberate jump does carry over into the spin.
+    this.heldY = Math.abs(this.lastY || 0) > 0.3 ? Math.sign(this.lastY) : 0;
+    this.heldX = !popped && !this.launchKicker && Math.abs(this.lastX || 0) > 0.15 ? Math.sign(this.lastX) : 0;
     this.emit('air', { kicker: this.launchKicker });
   }
 
@@ -215,13 +219,16 @@ export class SkierPhysics {
     v.x += input.x * 2.6 * dt * cy;
     this.yaw = lerp(this.yaw, clamp(Math.atan2(v.x, -v.z), -1.4, 1.4), 1 - Math.exp(-dt * 2.5));
 
+    if (this.heldY && input.y * this.heldY < 0.3) this.heldY = 0;
+    if (this.heldX && input.x * this.heldX < 0.15) this.heldX = 0;
+    const ix = this.heldX ? 0 : input.x, iy = this.heldY ? 0 : input.y;
     const tricks = this.airTime > 0.10;
     const hL = this.heightAhead();
     // Spin: hold to rotate; let go and the skier finishes the half turn already begun.
-    const want = tricks ? input.x * 7.4 : 0;
-    if (Math.abs(input.x) > 0.2 && tricks) this.spinV += (want - this.spinV) * (1 - Math.exp(-dt * 7));
+    const want = tricks ? ix * 7.4 : 0;
+    if (Math.abs(ix) > 0.2 && tricks) this.spinV += (want - this.spinV) * (1 - Math.exp(-dt * 7));
     else this.settle('spin', PI, dt, hL);
-    const wantF = tricks && Math.abs(input.y) > 0.35 ? input.y * 6.3 : 0;
+    const wantF = tricks && Math.abs(iy) > 0.35 ? iy * 6.3 : 0;
     if (wantF) this.flipV += (wantF - this.flipV) * (1 - Math.exp(-dt * 6));
     else this.settle('flip', TAU, dt, hL);
     this.spin += this.spinV * dt;
@@ -230,7 +237,7 @@ export class SkierPhysics {
     // Grab: hold jump while airborne.
     if (!input.jump) this.airJumpHeld = false;
     if (input.jump && !this.airJumpHeld && this.airTime > 0.12) {
-      if (!this.grab) this.grab = input.y > 0.35 ? 'mute' : input.y < -0.35 ? 'tail' : 'safety';
+      if (!this.grab) this.grab = iy > 0.35 ? 'mute' : iy < -0.35 ? 'tail' : 'safety';
       this.grabT += dt;
       if (this.grabT > 0.18) this.grabbed[this.grab] = (this.grabbed[this.grab] || 0) + dt;
     } else { this.grab = null; this.grabT = 0; }

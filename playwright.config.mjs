@@ -8,8 +8,8 @@ export default defineConfig({
   testDir: './tests',
   testMatch: '*.spec.mjs',
   fullyParallel: true,
-  // Every browser test drives the real GPU; more workers than this starve each other.
-  workers: 4,
+  // Every browser test drives the real GPU; many more workers than this starve each other.
+  workers: 6,
   timeout: 45_000,
   reporter: [['list']],
   outputDir: 'test-results',

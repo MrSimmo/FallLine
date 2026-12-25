@@ -536,11 +536,14 @@ export class Props {
       for (let i = 0; i < repeat; i++) x.fillText(text, (W * (i + 0.5)) / repeat, H * 0.55, (W * 0.92) / repeat);
     });
     const m = new SoftMaterial();
-    m.side = THREE.DoubleSide;
     const t = texture(tex);
     m.colorNode = vec4(t.rgb, 1); m.emissiveNode = t.rgb.mul(env.lamp.mul(0.7).add(0.05));
     m.lightingParams = { soft: float(0), ao: float(1), through: float(0.3) };
-    return new THREE.Mesh(new THREE.PlaneGeometry(w, h), m);
+    // Printed on both sides, so it reads the right way round from below too.
+    const front = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m), back = new THREE.Mesh(front.geometry, m);
+    back.rotation.y = Math.PI; back.position.z = -0.02;
+    front.add(back);
+    return front;
   }
 
   buildStart(def) {

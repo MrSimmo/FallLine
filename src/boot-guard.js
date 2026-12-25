@@ -2,12 +2,14 @@
 // instead of leaving a loading bar for ever.
 (function () {
   var shown = false;
-  window.__bootFail = function (message) {
-    if (shown || window.__booted) return;
+  // `late` is for failures after the game has started, such as losing the GPU.
+  window.__bootFail = function (message, late) {
+    if (shown || (window.__booted && !late)) return;
     shown = true;
     var boot = document.getElementById('boot'), text = document.getElementById('boot-text');
     if (!boot || !text) return;
-    boot.className += ' failed';
+    boot.hidden = false;
+    boot.className = 'layer failed';
     text.textContent = message;
   };
   var OLD = 'This browser cannot run Fall Line. It needs WebGL 2 or WebGPU: update the browser, or turn on hardware acceleration, then reload.';

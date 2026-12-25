@@ -2,6 +2,7 @@
 import { RUNS, RUN_BY_ID, runLength } from '../world/runs.js';
 import { ENVIRONMENTS } from '../world/environments.js';
 import { Course } from '../world/course.js';
+import { SAMPLE } from '../game/ghost.js';
 import { OUTFITS } from '../player/outfits.js';
 import { TIERS, TIER_NAMES } from '../core/quality.js';
 
@@ -31,6 +32,15 @@ export class UI {
   bind(game) {
     this.game = game;
     const g = game;
+    // The second half of a double click or tap must not press whatever the new screen put under
+    // it. Same spot, just after a screen change: a quick press elsewhere is deliberate.
+    let last = null;
+    document.addEventListener('click', (e) => {
+      if (e.detail === 0) return; // keyboard and gamepad
+      const t = performance.now(), again = last && Math.hypot(e.clientX - last.x, e.clientY - last.y) < 30;
+      if (again && t - last.t < 450 && this.changedAt >= last.t) { e.stopPropagation(); e.preventDefault(); return; }
+      last = { x: e.clientX, y: e.clientY, t };
+    }, true);
     document.addEventListener('click', (e) => {
       const b = e.target.closest('button');
       if (!b) return;
@@ -60,6 +70,8 @@ export class UI {
   // --- screens ---
   show(name, data = {}) {
     const from = this.screen;
+    this.changedAt = performance.now();
+    document.getElementById('update').hidden = !(this.updateReady && name === 'title');
     if (name === 'hud' || name === 'loading' || name === 'finish') {
       $$('.screen').forEach((s) => { s.hidden = true; });
       this.screen = name;
@@ -100,7 +112,7 @@ export class UI {
     if (dir === 'confirm') { if (a && a.matches('button')) a.click(); return true; }
     if (dir === 'back') { this.audio.play('back'); this.back(); return true; }
     if (a && a.matches('input[type=range]') && (dir === 'left' || dir === 'right')) {
-      if (this.input.device === 'pad') { a.value = Number(a.value) + (dir === 'right' ? 10 : -10); a.dispatchEvent(new Event('input')); return true; }
+      if (this.input.device === 'pad') { a.value = Number(a.value) + (dir === 'right' ? 10 : -10); a.dispatchEvent(new Event('input')); a.dispatchEvent(new Event('change')); return true; }
       return false;
     }
     const root = $('#s-' + this.screen);
@@ -185,7 +197,8 @@ export class UI {
   // --- settings ---
   buildSettings() {
     const s = this.save.data.settings, body = this.el['settings-body'], touch = matchMedia('(pointer: coarse)').matches;
-    const choice = (key, opts, val) => `<div class="choices" role="radiogroup">${opts.map(([v, l]) => `<button class="choice" role="radio" data-key="${key}" data-val="${v}" aria-checked="${String(v) === String(val)}">${l}</button>`).join('')}</div>`;
+    const LABEL = { quality: 'Picture quality', units: 'Speed in', ghost: 'Race your best run as a ghost', autoTuck: 'Tuck automatically', tilt: 'Steer by tilting', reduced: 'Camera shake and speed effects' };
+    const choice = (key, opts, val) => `<div class="choices" role="radiogroup" aria-label="${LABEL[key]}">${opts.map(([v, l]) => `<button class="choice" role="radio" data-key="${key}" data-val="${v}" aria-checked="${String(v) === String(val)}">${l}</button>`).join('')}</div>`;
     const auto = this.game.gfx.tier.label;
     body.innerHTML = `
       <label class="row"><span>Music</span><input type="range" min="0" max="100" value="${Math.round(s.music * 100)}" data-vol="music" aria-label="Music volume"></label>
@@ -195,13 +208,17 @@ export class UI {
       <div class="row"><span>Race your best run as a ghost</span>${choice('ghost', [[true, 'On'], [false, 'Off']], s.ghost)}</div>
       ${touch ? `<div class="row"><span>Tuck automatically when going straight</span>${choice('autoTuck', [[true, 'On'], [false, 'Off']], s.autoTuck)}</div><div class="row"><span>Steer by tilting</span>${choice('tilt', [[true, 'On'], [false, 'Off']], s.tilt)}</div>` : ''}
       <div class="row"><span>Camera shake and speed effects</span>${choice('reduced', [[false, 'On'], [true, 'Off']], this.reduced())}</div>
-      <div class="row"><button class="text" id="btn-reset" style="justify-self:start">Erase progress</button><p id="reset-note"></p></div>`;
+      <div class="row"><div class="quiet" id="reset-box"><button class="text" id="btn-reset">Erase progress</button></div><p id="reset-note" role="status"></p></div>`;
     $$('input', body).forEach((i) => { const f = () => { i.style.setProperty('--v', i.value + '%'); s[i.dataset.vol] = i.value / 100; this.audio.setVolume(s.music, s.sound); }; f(); i.oninput = f; i.onchange = () => { this.save.write(); this.audio.play('select'); }; });
     $$('.choice', body).forEach((b) => { b.onclick = () => this.setChoice(b.dataset.key, b.dataset.val); });
-    const reset = $('#btn-reset');
-    reset.onclick = () => {
-      if (!reset.dataset.sure) { reset.dataset.sure = '1'; reset.textContent = 'Erase it all'; $('#reset-note').textContent = 'This removes best times, medals, crystals and kits. It cannot be undone.'; return; }
-      this.save.reset(); this.game.outfit(this.save.data.kit); this.buildSettings(); $('#reset-note').textContent = 'Progress erased.';
+    $('#btn-reset').onclick = () => {
+      // "Keep it" takes the place of the button just pressed, so a double click is harmless.
+      $('#reset-box').innerHTML = '<button class="text" id="reset-no">Keep it</button><button class="text" id="reset-yes">Erase it all</button>';
+      this.note('This removes best times, medals, crystals and kits. It cannot be undone.');
+      const done = (text) => { this.buildSettings(); this.note(text); $('#btn-reset').focus({ preventScroll: true }); };
+      $('#reset-no').onclick = () => done('');
+      $('#reset-yes').onclick = () => { this.save.reset(); this.game.outfit(this.save.data.kit); done('Progress erased.'); };
+      $('#reset-no').focus({ preventScroll: true });
     };
   }
 
@@ -253,7 +270,7 @@ export class UI {
       if (this.cache.p !== p) { this.cache.p = p; $('.you', this.el['hud-course']).style.setProperty('--p', p); }
       const gd = g.ghost.data, gi = $('.ghost', this.el['hud-course']);
       gi.hidden = !gd;
-      if (gd) { const k = Math.min(gd.length / 10 - 1, Math.floor(g.time * 12)); gi.style.setProperty('--p', Math.min(1, -gd[k * 10 + 2] / c.length).toFixed(3)); }
+      if (gd) { const k = Math.min(gd.length / SAMPLE - 1, Math.floor(g.time * 12)); gi.style.setProperty('--p', Math.min(1, -gd[k * SAMPLE + 2] / c.length).toFixed(3)); }
     } else this.set('hud-sub', g.score.style ? `${g.score.style.toLocaleString('en-GB')} style` : '');
     if (g.mode === 'avalanche') {
       const w = this.el['hud-wave'], gap = Math.max(0, Math.round(g.avalanche.gap));

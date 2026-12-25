@@ -48,12 +48,11 @@ export class Game {
       if (!same) { this.world.load(l.def); this.def = l.def; } else { this.world.props.setCourse(this.world.course, l.def); this.world.trail.clear(); this.world.powder.clear(); }
       this.player.reset(this.world.course, 4);
       this.cam.cut('chase'); this.cam.snap(this.player);
-      l.stage = 1; l.frames = 0;
+      l.stage = 1; l.settled = 0;
     } else if (l.stage === 1) {
-      l.frames++;
       // Two drawn frames after the last tile: enough for new pipelines and shadow maps to settle.
-      if (this.world.ready >= 0.999 && ++l.settled > 3) { this.loading = null; this.fadeTo = 0; l.then(); }
-      if (this.world.ready < 0.999) l.settled = 0;
+      l.settled = this.world.ready >= 0.999 ? l.settled + 1 : 0;
+      if (l.settled > 3) { this.loading = null; this.fadeTo = 0; l.then(); }
     }
   }
 
@@ -70,8 +69,8 @@ export class Game {
 
   // Shows a run behind the menus with the autopilot skiing it.
   preview(id) {
-    if (this.def && this.def.id === id && !this.loading) return;
     clearTimeout(this.previewT);
+    if (this.def && this.def.id === id && !this.loading) return;
     this.previewT = setTimeout(() => { if (this.state === 'title') this.load(RUN_BY_ID[id], () => this.attract()); }, 260);
   }
 
@@ -97,13 +96,15 @@ export class Game {
   startAvalanche() { this.begin('avalanche', { ...ENDLESS.avalanche, seed: 5150 + Math.floor(Math.random() * 1e6) }); }
   startFree(env = 'dawn') { this.begin('free', { ...ENDLESS.free, env, seed: 8080 + Math.floor(Math.random() * 1e6) }); }
   restart() {
+    this.keep();
     const m = this.mode || this.lastMode;
     if (m === 'run') this.startRun(this.def.id); else if (m === 'avalanche') this.startAvalanche(); else this.startFree(this.def.env);
   }
 
   begin(mode, def) {
     this.leavePlay();
-    this.state = 'loading'; this.mode = this.lastMode = mode;
+    clearTimeout(this.finishT);
+    this.state = 'loading'; this.mode = this.lastMode = mode; this.banked = undefined;
     this.ui.show('loading', { def });
     this.load(def, () => this.intro());
   }
@@ -112,6 +113,8 @@ export class Game {
     this.state = 'intro';
     this.world.props.hideGates = false;
     this.score.reset(); this.rec.clear();
+    this.banked = 0; this.unlocked = []; this.pendingOut = false; this.crashReady = false; this.boosting = false;
+    this.bestBefore = this.mode === 'run' ? 0 : this.save.data.endless[this.mode].best;
     this.time = 0; this.penalty = 0; this.gateIndex = 0; this.passed = 0; this.missed = 0; this.crystalRun = 0; this.crystalT = 0; this.falls = 0;
     const c = this.world.course;
     this.gates = [];
@@ -125,7 +128,7 @@ export class Game {
     this.ui.show('hud', { mode: this.mode, def: this.def, gates: this.gates.length });
     this.input.release(); this.input.active = true;
     if (this.mode === 'avalanche') this.avalanche.start(2);
-    if (this.mode === 'run' && this.save.data.settings.ghost) { const g = this.save.run(this.def.id).ghost; this.ghost.set(g ? decodeGhost(g) : null); }
+    if (this.mode === 'run' && this.save.data.settings.ghost) { const g = this.save.run(this.def.id).ghost; this.ghost.set(g ? decodeGhost(g, c.length) : null); }
     this.prompt = null; this.promptT = 0;
   }
 
@@ -138,7 +141,9 @@ export class Game {
     this.ui.count(this.mode === 'avalanche' ? 'Run!' : 'Go');
   }
 
+  // Escape, P and Start: pause while skiing, one step back on any menu.
   togglePause() {
+    if (!['hud', 'loading', 'finish'].includes(this.ui.screen)) { this.audio.play('back'); return this.ui.back(); }
     if (this.paused) return this.resume();
     if (this.state !== 'play' && this.state !== 'intro') return;
     this.paused = true;
@@ -160,12 +165,12 @@ export class Game {
     this.fade += clamp(this.fadeTo - this.fade, -dt * 2.6, dt * 4.5);
     fx.fade.value = this.ui.bootVisible ? 0 : smoothstep(0, 1, this.fade);
     if (this.loading) this.stepLoad(dt);
-    if (this.paused) { this.input.pollPad(); this.draw(0); return; }
+    if (this.paused || (this.state !== 'play' && this.state !== 'intro')) this.input.pollPad(); // read() polls while skiing
+    if (this.paused) { this.draw(0); return; }
 
     const p = this.player, ph = p.phys, st = this.state;
     let input = IDLE;
     if (st === 'title' || st === 'loading') {
-      this.input.pollPad();
       if (this.cam.mode === 'shot' && !this.loading) {
         input = this.bot.read(ph, this.world); input.boost = false;
         if (ph.s > this.world.course.length - 90) this.attractAgain();
@@ -178,7 +183,7 @@ export class Game {
       if (this.countT <= 0) this.go();
     } else if (st === 'play') {
       input = this.autopilot ? this.autopilot.read(ph, this.world) : this.input.read(ph.grounded);
-    } else if (st === 'finish') {
+    } else if (st === 'finish' || st === 'results') {
       input = { x: clamp(-ph.yaw * 1.5, -1, 1), y: ph.s > this.world.course.length + 6 ? -1 : 0, jump: false, boost: false };
     }
 
@@ -203,7 +208,7 @@ export class Game {
     this.time += sdt;
     sc.tick(dt);
     sc.maxSpeed = Math.max(sc.maxSpeed, ph.speed);
-    if (!ph.crashed) this.rec.sample(this.time, ph);
+    if (!ph.crashed && this.mode === 'run') this.rec.sample(this.time, ph, this.penalty);
 
     // Flow boost burns while held.
     if (input.boost && sc.flow > (this.boosting ? 0.004 : 0.12) && !ph.crashed) {
@@ -312,7 +317,7 @@ export class Game {
     const prevBest = r.best ? r.best / 1000 : 0, isBest = !prevBest || total < prevBest, prevMedal = r.medal;
     if (isBest) { r.best = Math.round(total * 1000); r.ghost = this.rec.encode(); }
     r.medal = Math.max(r.medal, medal); r.style = Math.max(r.style, sc.style);
-    const unlocked = this.bank(sc.crystals);
+    const unlocked = this.bank();
     this.save.write();
     this.result = { mode: 'run', def: this.def, total, time: this.time, penalty: this.penalty, medal, newMedal: medal > prevMedal, isBest, prevBest, passed: this.passed, gates: this.gates.length, score: sc, falls: this.falls, unlocked };
     this.audio.play('finish');
@@ -328,10 +333,8 @@ export class Game {
 
   buried() {
     this.state = 'finish';
-    const m = this.player.phys.s - 2.4, sc = this.score, e = this.save.data.endless.avalanche, prev = e.best;
-    const isBest = m > prev;
-    e.best = Math.max(prev, m); e.style = Math.max(e.style, sc.style);
-    const unlocked = this.bank(sc.crystals); this.save.write();
+    const m = this.player.phys.s - 2.4, sc = this.score, prev = this.bestBefore;
+    const isBest = m > prev, unlocked = this.keep();
     this.result = { mode: 'avalanche', def: this.def, metres: m, isBest, prevBest: prev, score: sc, time: this.time, falls: this.falls, unlocked };
     this.audio.play('buried'); this.cam.kick(1.2); this.frost = 1; this.fadeTo = 0.55;
     this.input.active = false; this.input.release();
@@ -339,17 +342,25 @@ export class Game {
     this.finishT = setTimeout(() => { this.avalanche.stop(); this.results(); }, 1500);
   }
 
-  // Leaving free ride keeps what was collected.
-  endFree() {
-    const e = this.save.data.endless.free, m = this.player.phys.s;
-    e.best = Math.max(e.best, m); e.style = Math.max(e.style, this.score.style);
-    this.bank(this.score.crystals); this.save.write();
+  // Saves what the run has earned so far. Leaving, restarting or losing the tab never costs
+  // crystals or distance, and calling this twice never counts them twice.
+  keep() {
+    if (!this.mode || this.banked === undefined) return [];
+    if (this.mode !== 'run') {
+      const e = this.save.data.endless[this.mode];
+      e.best = Math.max(e.best, this.player.phys.s - 2.4); e.style = Math.max(e.style, this.score.style);
+    }
+    const u = this.bank();
+    this.save.write();
+    return u;
   }
 
-  bank(n) {
+  bank() {
     const d = this.save.data, before = d.crystals;
-    d.crystals += n;
-    return OUTFITS.filter((o) => o.need > before && o.need <= d.crystals);
+    d.crystals += this.score.crystals - this.banked;
+    this.banked = this.score.crystals;
+    this.unlocked.push(...OUTFITS.filter((o) => o.need > before && o.need <= d.crystals));
+    return this.unlocked;
   }
 
   results() {
@@ -363,7 +374,7 @@ export class Game {
 
   quit() {
     clearTimeout(this.finishT);
-    if (this.lastMode === 'free' && this.mode === 'free') this.endFree();
+    this.keep();
     this.title();
   }
 

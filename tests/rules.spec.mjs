@@ -38,6 +38,19 @@ for (const def of RUNS) {
     expect(crashes).toBeLessThanOrEqual(2);
   });
 
+  test(`${def.id}: holding tuck all the way down does not somersault the skier`, () => {
+    const c = new Course(def), w = forestOf(c), p = new SkierPhysics(), bot = new Bot({ tricks: false });
+    p.reset(c, 4);
+    let t = 0, n = 0, inp, falls = 0;
+    while (p.s < c.length && t < 200) {
+      if (n++ % 2 === 0) { const b = bot.read(p, w); inp = { x: p.grounded ? b.x : 0, y: 1, jump: false, boost: false }; }
+      p.step(inp, w); t += STEP;
+      for (const e of p.events) if (e.type === 'crash') { if (e.why === 'landing') falls++; p.respawn(p.s + 5); }
+      p.events.length = 0;
+    }
+    expect(falls).toBe(0);
+  });
+
   test(`${def.id}: snow has no ledges, and the racing line is clear and turnable`, () => {
     const c = new Course(def), w = forestOf(c);
     for (let s = 5; s < c.length; s += 0.5) {

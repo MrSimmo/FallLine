@@ -48,16 +48,26 @@ async function start() {
   addEventListener('resize', resize);
   addEventListener('orientationchange', () => setTimeout(resize, 250));
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) { if (!game.paused) game.togglePause(); audio.suspend(); } else if (audio.ctx) audio.unlock();
+    if (document.hidden) { game.keep(); if (!game.paused && game.ui.screen === 'hud') game.togglePause(); audio.suspend(); } else if (audio.ctx) audio.unlock();
   });
-  addEventListener('pagehide', () => { if (game.mode === 'free' && game.state === 'play') game.endFree(); });
+  addEventListener('pagehide', () => game.keep());
   gfx.renderer.onDeviceLost = (info) => {
     // Nothing on the GPU survives; progress is already saved, so start afresh once.
     console.warn('GPU device lost', info && info.message);
-    if (!sessionStorage.getItem('fall-line/lost')) { sessionStorage.setItem('fall-line/lost', '1'); location.reload(); } else window.__bootFail(window.__bootOld);
+    game.keep();
+    let again = true;
+    try { again = !!sessionStorage.getItem('fall-line/lost'); sessionStorage.setItem('fall-line/lost', '1'); } catch { /* no storage: do not risk a reload loop */ }
+    if (!again) location.reload();
+    else window.__bootFail('The graphics system stopped working. Your progress is saved. Reload to carry on.', true);
   };
+  // A minute without trouble means the last loss was a one-off.
+  setTimeout(() => { try { sessionStorage.removeItem('fall-line/lost'); } catch { /* as above */ } }, 60_000);
 
-  if (save.data.settings.tilt) input.setTilt(true);
+  if (save.data.settings.tilt) {
+    // iOS only grants motion access from a tap, so ask again on the first one.
+    const needsTap = typeof window.DeviceOrientationEvent?.requestPermission === 'function';
+    if (needsTap) addEventListener('click', () => input.setTilt(true), { once: true }); else input.setTilt(true);
+  }
   const governor = new Governor(gfx, world);
   game.title();
 

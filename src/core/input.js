@@ -9,7 +9,7 @@ const KEYS = {
 
 export class Input {
   constructor() {
-    this.keys = new Set();
+    this.codes = new Set(); this.keys = new Set();
     this.state = { x: 0, y: 0, jump: false, boost: false };
     this.touch = { x: 0, y: 0, jump: false, boost: false, active: false };
     this.tilt = { on: false, x: 0, base: null };
@@ -28,26 +28,31 @@ export class Input {
   setDevice(d) { if (d !== this.device) { this.device = d; this.onDevice(d); } }
 
   release() {
-    this.keys.clear();
+    this.codes.clear(); this.keys.clear();
     this.touch.x = this.touch.y = 0; this.touch.jump = this.touch.boost = this.touch.active = false;
   }
 
   key(e, down) {
-    if (e.metaKey || e.ctrlKey || e.altKey) return;
-    if (down) this.onAny();
-    if (down && !e.repeat && (e.code === 'Escape' || e.code === 'KeyP')) { this.onPause(); e.preventDefault(); return; }
     const k = KEYS[e.code];
+    // Releases always count, whatever modifier is down, or a key would stick.
+    if (!down) { this.codes.delete(e.code); this.syncKeys(); return; }
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    this.onAny();
+    if (e.code === 'Escape' || e.code === 'KeyP') { e.preventDefault(); if (!e.repeat) this.onPause(); return; }
     if (!k) return;
     if (this.active) {
       e.preventDefault();
       this.setDevice('keys');
-      if (down) this.keys.add(k); else this.keys.delete(k);
-    } else if (down) {
-      this.keys.delete(k);
-      const nav = { left: 'left', right: 'right', up: 'up', down: 'down' }[k];
-      if (nav && e.code.startsWith('Arrow') && this.onMenu(nav) !== false) e.preventDefault();
+      this.codes.add(e.code); this.syncKeys();
+      return;
     }
+    // A key still held from the run must not press the button that appears under it.
+    if (e.repeat && (k === 'jump' || k === 'confirm')) { e.preventDefault(); return; }
+    if (e.code.startsWith('Arrow') && this.onMenu(k) !== false) e.preventDefault();
   }
+
+  // Two keys can share an action, so actions are derived from the physical keys held.
+  syncKeys() { this.keys.clear(); for (const c of this.codes) this.keys.add(KEYS[c]); }
 
   // --- touch: the left half is a floating stick, the right side has two buttons ---
   bindTouch({ stickZone, knob, ring, jump, boost }) {

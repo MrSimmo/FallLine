@@ -77,9 +77,11 @@ export class Gfx {
   buildPipeline(scene, camera) {
     const t = this.tier;
     this.camera = camera;
-    if (this.pipeline) this.pipeline.dispose();
+    if (this.pipeline) { this.pipeline.dispose(); for (const n of this.nodes) n.dispose(); }
+    this.nodes = [];
     const scenePass = pass(scene, camera, { samples: t.taa ? 0 : t.msaa });
     this.scenePass = scenePass;
+    this.nodes.push(scenePass);
     const targets = { output };
     if (t.taa) targets.velocity = velocity;
     if (t.ao) targets.normal = packNormalToRGB(normalView);
@@ -98,6 +100,7 @@ export class Gfx {
     if (t.ao) {
       const n = scenePass.getTextureNode('normal');
       const aoPass = ao(depth, sample((u) => unpackRGBToNormal(n.sample(u).rgb)), camera);
+      this.nodes.push(aoPass);
       aoPass.resolutionScale = 0.5;
       aoPass.radius.value = 1.1;
       aoPass.scale.value = 1.15;
@@ -112,6 +115,7 @@ export class Gfx {
 
     if (t.taa) {
       const taaNode = taau(hdr, depth, scenePass.getTextureNode('velocity'), camera);
+      this.nodes.push(taaNode);
       hdr = taaNode.getTextureNode ? taaNode.getTextureNode() : taaNode;
     }
 
@@ -169,6 +173,7 @@ export class Gfx {
     if (t.bloom) {
       const tex = convertToTexture(composed);
       this.bloom = bloom(tex, 0.32, 0.55, 1.05);
+      this.nodes.push(this.bloom);
       final = tex.add(this.bloom);
     }
 

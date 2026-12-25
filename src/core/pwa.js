@@ -14,15 +14,22 @@ export function registerPWA(ui) {
   navigator.serviceWorker.register(new URL('../../sw.js', import.meta.url), { updateViaCache: 'none' }).then((reg) => {
     if (!reg) return;
     const offer = (w) => {
-      const bar = document.getElementById('update');
-      const show = () => { if (ui.screen === 'title') bar.hidden = false; else setTimeout(show, 1500); };
-      show();
-      document.getElementById('btn-update').onclick = () => { w.postMessage('activate'); };
+      ui.updateReady = true;
+      document.getElementById('update').hidden = ui.screen !== 'title';
+      document.getElementById('btn-update').onclick = () => { accepted = true; w.postMessage('activate'); };
     };
     if (reg.waiting && navigator.serviceWorker.controller) offer(reg.waiting);
     reg.addEventListener('updatefound', () => { const w = reg.installing; if (w) w.addEventListener('statechange', () => { if (w.state === 'installed' && navigator.serviceWorker.controller) offer(w); }); });
   }).catch((e) => console.warn('Offline mode unavailable:', e.message));
-  const had = !!navigator.serviceWorker.controller;
-  let reloaded = false;
-  navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !reloaded) { reloaded = true; location.reload(); } });
+  // A new version took over, from here or from another tab. Restart into it, but never mid-run.
+  let had = !!navigator.serviceWorker.controller;
+  let accepted = false, reloading = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (reloading) return;
+    // The very first worker taking control is not an update.
+    if (!had && !accepted) { had = true; return; }
+    reloading = true;
+    const idle = () => { if (accepted || ui.screen === 'title') location.reload(); else setTimeout(idle, 1000); };
+    idle();
+  });
 }

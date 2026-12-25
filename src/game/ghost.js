@@ -3,18 +3,20 @@ import * as THREE from 'three/webgpu';
 import { Animator, REST } from '../player/animator.js';
 import { lerp } from '../core/noise.js';
 
-const HZ = 12, F = 10;
+const HZ = 12, F = 11; // samples per second, numbers per sample
+const LIMIT = HZ * F * 400; // six minutes is far beyond any real run
 const UP = new THREE.Vector3(0, 1, 0), X = new THREE.Vector3(1, 0, 0);
+
+export const SAMPLE = F;
 
 export class Recorder {
   constructor() { this.clear(); }
   clear() { this.data = []; this.next = 0; }
-  sample(t, ph) {
-    while (t >= this.next) {
+  sample(t, ph, penalty) {
+    while (t >= this.next && this.data.length < LIMIT) {
       const spin = ph.grounded ? ph.switchYaw : ph.spin;
-      this.data.push(ph.pos.x, ph.pos.y, ph.pos.z, ph.yaw, ph.lean, spin, ph.flip, ph.tuck, ph.brake, ph.grounded ? 0 : 1);
+      this.data.push(ph.pos.x, ph.pos.y, ph.pos.z, ph.yaw, ph.lean, spin, ph.flip, ph.tuck, ph.brake, ph.grounded ? 0 : 1, penalty);
       this.next += 1 / HZ;
-      if (this.data.length > HZ * F * 400) return; // six minutes is far beyond any real run
     }
   }
   encode() {
@@ -25,12 +27,18 @@ export class Recorder {
   }
 }
 
-export function decodeGhost(str) {
+// Returns null for anything that could not have been recorded on this course: a wild position
+// would make the height tables grow without limit.
+export function decodeGhost(str, length) {
   try {
     const bin = atob(str), u8 = new Uint8Array(bin.length);
     for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
     const f = new Float32Array(u8.buffer);
     if (f.length < F * 10 || f.length % F !== 0 || f.some((v) => !Number.isFinite(v))) return null;
+    for (let i = 0; i < f.length; i += F) {
+      if (Math.abs(f[i]) > 2000 || Math.abs(f[i + 1]) > 5000 || f[i + 2] > 60 || f[i + 2] < -(length + 400)) return null;
+      for (let k = 3; k < F; k++) if (Math.abs(f[i + k]) > 1000) return null;
+    }
     return f;
   } catch { return null; }
 }
@@ -39,13 +47,13 @@ export class Ghost {
   constructor(rig) { this.rig = rig; this.anim = new Animator(); this.data = null; this.rig.visible = false; this.state = { ...REST }; }
   set(data) { this.data = data; this.rig.visible = !!data; this.air = 0; }
 
-  // Time at which the ghost passed distance s, for split comparisons.
+  // The ghost's clock when it passed distance s, including its penalties up to there.
   timeAt(s) {
     const d = this.data;
     if (!d) return null;
     for (let i = 1; i * F < d.length; i++) {
       const b = -d[i * F + 2];
-      if (b >= s) { const a = -d[(i - 1) * F + 2]; return (i - 1 + (s - a) / Math.max(1e-3, b - a)) / HZ; }
+      if (b >= s) { const a = -d[(i - 1) * F + 2]; return (i - 1 + (s - a) / Math.max(1e-3, b - a)) / HZ + d[i * F + 10]; }
     }
     return null;
   }

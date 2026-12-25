@@ -76,8 +76,17 @@ test('quality can be chosen, and slow frames lower the resolution', async ({ pag
   await Promise.all([page.waitForEvent('load'), page.getByRole('radio', { name: 'Medium' }).click()]);
   await booted(page);
   expect(await page.evaluate(() => window.fallLine.gfx.tierName)).toBe('medium');
-  const s = await page.evaluate(() => { const v = window.fallLine.governor; for (let i = 0; i < 200; i++) v.sample(1 / 30, true); return window.fallLine.gfx.dynamicScale; });
-  expect(s).toBeLessThan(0.7);
+  const r = await page.evaluate(() => {
+    const { governor: v, gfx } = window.fallLine;
+    // A GPU that is too slow speeds up as pixels are dropped.
+    for (let i = 0; i < 900; i++) v.sample((1 / 36) * gfx.dynamicScale ** 2, true);
+    const slow = gfx.dynamicScale;
+    // A capped screen does not: the picture must come back to full resolution and stay there.
+    const capped = new v.constructor(gfx, window.fallLine.world); gfx.setDynamicScale(1);
+    for (let i = 0; i < 900; i++) capped.sample(1 / 30, true);
+    return { slow, capped: gfx.dynamicScale };
+  });
+  expect(r.slow).toBeLessThan(0.9); expect(r.capped).toBe(1);
 });
 
 const BAD = { 'not json': '{{{', 'wrong types': JSON.stringify({ runs: 5, crystals: 'lots', settings: [], learned: null, endless: 'x', kit: 9 }), 'hostile values': JSON.stringify({ v: 99, crystals: -1e99, kit: '<img>', runs: { 'first-light': { best: 'NaN', medal: 77, ghost: '%%%' }, __proto__: { best: 1 } }, settings: { quality: 'max', music: 9 } }) };

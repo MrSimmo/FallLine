@@ -33,7 +33,7 @@ export const skip = (page, sec, stop = null) => page.evaluate(async ([t, st]) =>
   for (let i = 0; i < t * 60; i++) {
     if (st && g.state === st) break;
     g.frame(1 / 60);
-    if (i % 10 === 9) await new Promise((r) => requestAnimationFrame(r));
+    if (i % 24 === 23) await new Promise((r) => requestAnimationFrame(r));
   }
   return g.state;
 }, [sec, stop]);

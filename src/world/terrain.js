@@ -21,6 +21,7 @@ export class Terrain {
       const w = new Worker(new URL('./terrain-worker.js', import.meta.url), { type: 'module' });
       w.busy = 0;
       w.onmessage = (e) => this.receive(w, e.data);
+      w.onerror = () => window.__bootFail('Part of the game did not download. Check the connection and reload.');
       return w;
     });
     this.setQuality(quality);

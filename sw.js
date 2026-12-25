@@ -2,7 +2,7 @@
 // answered from that store first, always. Nothing expires and nothing is revalidated, so an
 // installed copy keeps working for as long as the browser keeps its data.
 /* precache:start */
-const VERSION = 'e6aa106d62c3';
+const VERSION = '446a02cf8c43';
 const FILES = [
  "index.html",
  "manifest.webmanifest",
@@ -106,7 +106,8 @@ self.addEventListener('fetch', (e) => {
     try {
       const res = await fetch(req);
       // Repairs the cache if the browser dropped a single entry.
-      if (res.ok && FILES.includes(url.href.slice(self.registration.scope.length))) cache.put(req, res.clone());
+      const name = req.mode === 'navigate' ? 'index.html' : url.pathname.slice(new URL(self.registration.scope).pathname.length);
+      if (res.ok && FILES.includes(name)) cache.put(new URL(name, self.registration.scope).href, res.clone());
       return res;
     } catch { return new Response('Offline', { status: 503, statusText: 'Offline' }); }
   })());
