@@ -9,6 +9,8 @@ import { createSnowMaterial, snowUniforms } from './snow-material.js';
 import { Backdrop } from './backdrop.js';
 import { Forest } from './forest.js';
 import { TrailMap } from '../fx/trail.js';
+import { Powder, Snowfall } from '../fx/particles.js';
+import { TILE, STRIDE, TRUNK_RADIUS, isRock } from './scatter.js';
 
 export class World {
   constructor(gfx) {
@@ -24,6 +26,8 @@ export class World {
     this.terrain.listeners.add = (x) => this.forest.addTile(x);
     this.terrain.listeners.remove = (x) => this.forest.removeTile(x);
     this.setupShadows(t);
+    this.powder = new Powder(gfx.renderer, this.scene, t.particles);
+    this.snowfall = new Snowfall(this.scene, t.snowflakes);
   }
 
   async init() {
@@ -54,11 +58,27 @@ export class World {
     this.backdrop.setSun(env.sunDir.value);
     this.backdrop.mesh.visible = this.backdrop.clouds.visible = this.preset.fog < 0.003;
     this.trail.clear();
+    this.powder.clear();
+    this.snowfall.set(this.preset.snowfall);
     this.terrain.setCourse(this.course, sunVector(ENVIRONMENTS[def.env]));
   }
 
+  scatterAt(ix, iz) { const t = this.terrain.tiles.get(ix + ',' + iz); return t ? t.scatter : null; }
+
+  obstaclesNear(x, z, r) {
+    const out = [], ix = Math.floor(x / TILE), iz = Math.floor(z / TILE);
+    for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) {
+      const s = this.scatterAt(ix + i, iz + j);
+      if (!s) continue;
+      for (let k = 0; k < s.length; k += STRIDE) {
+        if (Math.abs(s[k] - x) < r + 16 && Math.abs(s[k + 2] - z) < r + 24) out.push({ x: s[k], z: s[k + 2], r: (isRock(s[k + 5]) ? 0.86 : TRUNK_RADIUS[s[k + 5]]) * s[k + 3] });
+      }
+    }
+    return out;
+  }
+
   // `focus` is the point of interest (the skier); LOD follows the camera.
-  update(dt, focus) {
+  update(dt, focus, camVel) {
     const c = this.camera.position;
     this.ready = this.terrain.update(c.x, c.z);
     this.forest.update(this.camera);
@@ -66,6 +86,8 @@ export class World {
     this.atmosphere.follow(focus);
     this.gfx.updateSun(env.sunDir.value);
     this.trail.render(focus.x, focus.z);
+    this.powder.update(dt);
+    this.snowfall.update(dt, c, camVel, this.preset.wind);
   }
 
   resize(aspect) {

@@ -81,7 +81,11 @@ export class Gfx {
     const targets = { output };
     if (t.taa) targets.velocity = velocity;
     if (t.ao) targets.normal = packNormalToRGB(normalView);
-    if (t.taa || t.ao) scenePass.setMRT(mrt(targets));
+    if (t.taa || t.ao) {
+      // Transparent materials output alpha 0 here, which keeps the motion and normals behind them.
+      const m = mrt(targets), keep = new THREE.BlendMode(THREE.NormalBlending);
+      scenePass.setMRT(m.setBlendMode('velocity', keep).setBlendMode('normal', keep));
+    }
     if (t.ao) scenePass.getTexture('normal').type = THREE.UnsignedByteType;
     if (t.taa) scenePass.setResolutionScale(t.scale * this.dynamicScale);
 

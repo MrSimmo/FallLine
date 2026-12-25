@@ -4,7 +4,7 @@
 import * as THREE from 'three/webgpu';
 import {
   Fn, attribute, varying, vec2, vec3, vec4, float, mix, dot, pow, saturate, smoothstep, normalize, abs, max, min, select, texture, uniform, sin, step, fract, reflect,
-  positionGeometry, normalView, normalWorld, positionViewDirection, positionWorld, cameraPosition, cameraViewMatrix, diffuseColor, normalGeometry, clamp, uv, atan, cos, length,
+  positionGeometry, normalView, normalWorld, positionViewDirection, positionWorld, cameraPosition, cameraViewMatrix, diffuseColor, normalGeometry, clamp, uv, atan, cos, length, mrt,
 } from 'three/tsl';
 import { loadBinary } from '../core/assets.js';
 import { SoftLighting, SoftMaterial } from '../world/forest.js';
@@ -62,6 +62,7 @@ function ghostify(m, u) {
   m.depthWrite = false;
   const rim = pow(saturate(dot(normalView, positionViewDirection)).oneMinus(), 1.6);
   m.colorNode = vec4(vec3(0.02, 0.05, 0.1), rim.mul(0.62).add(0.10));
+  m.mrtNode = mrt({ velocity: vec4(0), normal: vec4(0) });
   m.emissiveNode = vec3(0.35, 0.75, 1.25).mul(rim.mul(0.85).add(0.1));
 }
 
