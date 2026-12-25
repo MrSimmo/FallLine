@@ -7,6 +7,7 @@ import { ENVIRONMENTS } from '../src/world/environments.js';
 import { scatterTile, STRIDE, TILE, TRUNK_RADIUS, isRock } from '../src/world/scatter.js';
 import { SkierPhysics, STEP } from '../src/player/physics.js';
 import { Bot } from '../src/game/bot.js';
+import { detectTier } from '../src/core/quality.js';
 import { precache, shippedFiles } from '../tools/build-sw.mjs';
 
 function forestOf(course) {
@@ -67,6 +68,21 @@ for (const def of RUNS) {
     expect(ENVIRONMENTS[def.env]).toBeTruthy();
   });
 }
+
+test('the quality tier suits the device, including Safari hiding cores', () => {
+  const keep = ['matchMedia', 'navigator', 'screen', 'devicePixelRatio'].map((k) => [k, Object.getOwnPropertyDescriptor(globalThis, k)]);
+  const on = (coarse, cores, w, h, dpr, gpu = true) => {
+    for (const [k, value] of Object.entries({ matchMedia: () => ({ matches: coarse }), navigator: { hardwareConcurrency: cores }, screen: { width: w, height: h }, devicePixelRatio: dpr })) Object.defineProperty(globalThis, k, { value, configurable: true });
+    return detectTier(gpu);
+  };
+  const got = {
+    'M4 Mac, Chrome': on(false, 12, 1728, 1117, 2), 'M4 Mac, Safari': on(false, 8, 1728, 1117, 2), 'small laptop': on(false, 4, 1440, 900, 1),
+    'M4 iPad Pro 13': on(true, 4, 1032, 1376, 2), 'M4 iPad Pro 11, landscape': on(true, 8, 1210, 834, 2), 'iPad Air 11': on(true, 8, 820, 1180, 2),
+    'large phone': on(true, 6, 440, 956, 3), 'phone without WebGPU': on(true, 8, 390, 844, 3, false),
+  };
+  for (const [k, d] of keep) if (d) Object.defineProperty(globalThis, k, d); else delete globalThis[k];
+  expect(got).toEqual({ 'M4 Mac, Chrome': 'ultra', 'M4 Mac, Safari': 'ultra', 'small laptop': 'medium', 'M4 iPad Pro 13': 'ultra', 'M4 iPad Pro 11, landscape': 'ultra', 'iPad Air 11': 'high', 'large phone': 'medium', 'phone without WebGPU': 'low' });
+});
 
 test('the same seed always gives the same mountain, in any query order', () => {
   const a = new Course(ENDLESS.avalanche), b = new Course(ENDLESS.avalanche);

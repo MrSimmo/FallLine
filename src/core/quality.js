@@ -32,12 +32,17 @@ export const TIERS = {
 };
 export const TIER_NAMES = ['low', 'medium', 'high', 'ultra'];
 
+// iPad Pro panels that only shipped with an M4 or later, in physical pixels, long side first.
+const M4_IPADS = ['2752x2064', '2420x1668'];
+
 // First guess from what the browser tells us; the frame-time governor corrects it later.
+// Safari never reports more than 8 cores on a Mac, so 8 has to be enough for the top tier, and
+// core counts are not used at all on phones and tablets.
 export function detectTier(isWebGPU) {
   const mobile = matchMedia('(pointer: coarse)').matches;
   const cores = navigator.hardwareConcurrency || 4;
-  const screenPixels = screen.width * screen.height * devicePixelRatio ** 2;
+  const sides = [screen.width, screen.height].map((v) => Math.round(v * devicePixelRatio)).sort((x, y) => y - x);
   if (!isWebGPU) return mobile ? 'low' : cores >= 8 ? 'high' : 'medium';
-  if (mobile) return screenPixels > 4.5e6 && cores >= 8 ? 'high' : 'medium';
-  return cores >= 10 ? 'ultra' : cores >= 8 ? 'high' : 'medium';
+  if (mobile) return M4_IPADS.includes(sides.join('x')) ? 'ultra' : sides[0] * sides[1] > 3.7e6 && Math.min(screen.width, screen.height) >= 768 ? 'high' : 'medium';
+  return cores >= 8 ? 'ultra' : 'medium';
 }

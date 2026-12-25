@@ -97,7 +97,7 @@ Attack pass (fresh subagent, effort high) at 04d4ee9 reported 5 high, 10 medium,
 ### 2026-12-25 10:50 — Opus 5.6 — Test evidence
 Command: `playwright test` (Chromium with WebGPU on Metal, Chromium with WebGL 2, WebKit), served from `/fall-line/`
 ```
-  56 passed (54.1s)
+  57 passed (53.0s)
 ```
 Command: `node tools/perf.mjs 1920 1080 1 tier=ultra` (M4 Pro, frame cap off, milliseconds per frame)
 ```
@@ -128,3 +128,6 @@ Files: whole repository; start with README.md, `src/main.js`, `src/game/game.js`
 Verified by: the evidence above.
 Known limits: not run on a real iPhone, iPad, Android phone or physical controller; those were emulated. Audio was checked by level and spectrum measurement, not by ear. The M4 iPad starts on the High tier; Ultra can be chosen in Settings.
 Follow-ups: none opened.
+
+### 2026-12-25 10:50 — Opus 5.6 — Finding
+WebKit reports 8 cores on this 12-core M4 Pro, so the first tier rule gave Safari on M4 Macs High instead of Ultra. Tier choice now accepts 8 cores for Ultra on desktops and recognises M4 iPad Pros by panel size (2752×2064, 2420×1668). This replaces the line in What shipped saying the M4 iPad starts on High. Guard: "the quality tier suits the device" in `tests/rules.spec.mjs`.
