@@ -33,7 +33,8 @@ function buildNoise(size = 512) {
       H[i] = Math.abs(r) * -1.0 + ripC(u, v) * 0.38 + grain(u, v) * 0.26;
     }
   }
-  const data = new Uint8Array(size * size * 4);
+  // Half floats: with 8 bits the aurora and cloud shading show contour lines.
+  const data = new Uint16Array(size * size * 4), half = THREE.DataUtils.toHalfFloat;
   for (let y = 0; y < size; y++) {
     for (let x = 0; x < size; x++) {
       const i = y * size + x;
@@ -42,13 +43,13 @@ function buildNoise(size = 512) {
       let nx = (H[xl] - H[xr]) * 3.2, ny = (H[yl] - H[yr]) * 3.2;
       const l = 1 / Math.hypot(nx, ny, 1);
       nx *= l; ny *= l;
-      data[i * 4] = 127.5 + 127.5 * nx;
-      data[i * 4 + 1] = 127.5 + 127.5 * ny;
-      data[i * 4 + 2] = (255 * (C[i] - cmin)) / (cmax - cmin);
-      data[i * 4 + 3] = rnd() * 255;
+      data[i * 4] = half(0.5 + 0.5 * nx);
+      data[i * 4 + 1] = half(0.5 + 0.5 * ny);
+      data[i * 4 + 2] = half((C[i] - cmin) / (cmax - cmin));
+      data[i * 4 + 3] = half(rnd());
     }
   }
-  const t = new THREE.DataTexture(data, size, size, THREE.RGBAFormat, THREE.UnsignedByteType);
+  const t = new THREE.DataTexture(data, size, size, THREE.RGBAFormat, THREE.HalfFloatType);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.magFilter = THREE.LinearFilter;
   t.minFilter = THREE.LinearMipmapLinearFilter;

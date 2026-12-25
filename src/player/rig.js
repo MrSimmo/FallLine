@@ -128,7 +128,7 @@ function bodyMaterial(u, ghost) {
     rough: mix(data.w, float(0.9), powder), f0: mix(vec3(0.035), lensCol.mul(0.9).add(0.1), isLens),
   };
   // Night kit: a thin reflective glow on accent panels keeps the skier readable.
-  m.emissiveNode = u.accent.mul(env.lamp).mul(0.10).add(vec3(0.25, 0.32, 0.4).mul(pow(saturate(dot(normalView, positionViewDirection)).oneMinus(), 3.0)).mul(env.ambient).mul(0.35));
+  m.emissiveNode = u.accent.mul(env.lamp).mul(0.012).add(vec3(0.25, 0.32, 0.4).mul(pow(saturate(dot(normalView, positionViewDirection)).oneMinus(), 3.0)).mul(env.ambient).mul(0.35));
   return m;
 }
 
@@ -148,7 +148,7 @@ function gearMaterial(u, ghost) {
   const c = select(is(0), mix(top, vec3(0.88, 0.92, 0.97), snow), select(is(1), vec3(0.30, 0.31, 0.33), select(is(2), u.dark, select(is(3), u.accent, select(is(4), vec3(0.45, 0.46, 0.48), u.skiB)))));
   m.colorNode = vec4(c, 1);
   m.lightingParams = { soft: float(0), through: float(0), ao: float(1), rough: select(is(0), float(0.28), select(is(1).or(is(4)), float(0.22), float(0.55))), f0: select(is(1).or(is(4)), vec3(0.55), vec3(0.045)) };
-  m.emissiveNode = u.accent.mul(env.lamp).mul(select(is(3), float(0.35), float(0.02)));
+  m.emissiveNode = u.accent.mul(env.lamp).mul(select(is(3), float(0.10), float(0.01)));
   return m;
 }
 

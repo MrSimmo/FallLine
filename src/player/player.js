@@ -50,7 +50,10 @@ export class Player {
   update(dt, input) {
     const ph = this.phys;
     this.events = [];
+    // The game can end a run by burying the skier, outside a physics step.
+    if (ph.crashed && !this.ragdoll.active) this.fall(dt, input);
     if (ph.crashed) {
+      if (ph.events.length) { this.events.push(...ph.events); ph.events.length = 0; }
       this.ragdoll.step(dt, ph.course);
       this.ragdoll.apply(this.rig);
       this.ragdoll.center(this.focus);
@@ -58,7 +61,7 @@ export class Player {
       const v = this.ragdoll.speed();
       if (v > 3 && this.ragdoll.time < 2.2) {
         const q = this.ragdoll.p.hips.pos;
-        if (q.y - ph.course.height(q.x, q.z) < 0.5) this.powder.emit({ n: 260 * dt * v * 0.35, x: q.x, y: q.y - 0.1, z: q.z, jitter: 0.5, vx: ph.crashVel.x * 0.16, vy: 2.0, vz: ph.crashVel.z * 0.16, spread: 1.9, size: 0.26, life: 1.3, drag: 1.7, gravity: 2.2 });
+        if (q.y - ph.course.height(q.x, q.z) < 0.5) this.powder.emit({ n: 260 * dt * v * 0.35, x: q.x, y: q.y - 0.1, z: q.z, jitter: 0.5, vx: ph.crashVel.x * 0.16, vy: 2.0, vz: ph.crashVel.z * 0.16, spread: 1.9, size: 0.15, life: 1.1, drag: 1.7, gravity: 2.2 });
       }
       this.rig.uniforms.snow.value = Math.min(1, this.rig.uniforms.snow.value + dt * 1.3);
       return;
@@ -73,13 +76,7 @@ export class Player {
     }
     const a = this.acc / STEP;
     this.visual.lerpVectors(this.prevPos, _a.set(ph.pos.x, ph.pos.y, ph.pos.z), a);
-    if (ph.crashed) {
-      this.poseNow(dt, input);
-      this.rig.root.updateMatrixWorld(true);
-      this.ragdoll.start(this.rig, ph.crashVel);
-      this.burst(1.8);
-      return;
-    }
+    if (ph.crashed) { this.fall(dt, input); return; }
     for (const e of this.events) {
       if (e.type === 'land' && e.air > 0.25) { this.anim.impact(clamp(e.impact * 0.42, 0.8, 5.2)); this.burst(saturate(e.impact / 13)); }
       else if (e.type === 'pop') this.anim.impact(-1.6);
@@ -88,6 +85,13 @@ export class Player {
     this.poseNow(dt, input);
     this.focus.copy(this.visual); this.focus.y += 0.9;
     this.snowEffects(dt);
+  }
+
+  fall(dt, input) {
+    this.poseNow(dt, input);
+    this.rig.root.updateMatrixWorld(true);
+    this.ragdoll.start(this.rig, this.phys.crashVel);
+    this.burst(1.8);
   }
 
   poseNow(dt, input) {
@@ -154,8 +158,8 @@ export class Player {
       const out = -side * (1.4 + speed * 0.13 * (carve + slip));
       const y = pos.y + 0.05;
       const ex = sy, ez = -cy;
-      this.powder.emit({ n: rate * dt * 0.62, x: pos.x - rx * side * 0.16 * -1 + ex * -0.35, y, z: pos.z - rz * side * 0.16 * -1 + ez * -0.35, jitter: 0.10, vx: v.x * fwd + rx * out, vy: v.y * fwd + 1.1 + speed * 0.075 * (amount * 0.5 + 0.4), vz: v.z * fwd + rz * out, spread: 0.9 + speed * 0.02, size: 0.13 + ph.deep * 0.06, life: 0.95 + ph.deep * 0.3, drag: 1.9, gravity: 3.6, ax: ex, az: ez, span: 0.8 });
-      this.powder.emit({ n: rate * dt * 0.16, x: pos.x, y, z: pos.z, jitter: 0.10, vx: v.x * fwd + rx * out * 1.2, vy: v.y * fwd + 1.7 + speed * 0.06, vz: v.z * fwd + rz * out * 1.2, spread: 1.6, size: 0.016, life: 0.8, drag: 0.35, gravity: 9.8, kind: 1, ax: ex, az: ez, span: 0.8 });
+      this.powder.emit({ n: rate * dt * 0.70, x: pos.x - rx * side * 0.16 * -1 + ex * -0.35, y, z: pos.z - rz * side * 0.16 * -1 + ez * -0.35, jitter: 0.10, vx: v.x * fwd + rx * out, vy: v.y * fwd + 1.1 + speed * 0.075 * (amount * 0.5 + 0.4), vz: v.z * fwd + rz * out, spread: 0.9 + speed * 0.02, size: 0.085 + ph.deep * 0.035, life: 0.85 + ph.deep * 0.25, drag: 1.9, gravity: 3.6, ax: ex, az: ez, span: 0.8 });
+      this.powder.emit({ n: rate * dt * 0.20, x: pos.x, y, z: pos.z, jitter: 0.10, vx: v.x * fwd + rx * out * 1.2, vy: v.y * fwd + 1.7 + speed * 0.06, vz: v.z * fwd + rz * out * 1.2, spread: 1.6, size: 0.016, life: 0.8, drag: 0.35, gravity: 9.8, kind: 1, ax: ex, az: ez, span: 0.8 });
     }
     if (speed > 9) {
       // A low haze behind the tails ties the skier to the ground.
@@ -166,7 +170,7 @@ export class Player {
   burst(k) {
     const p = this.visual, v = this.phys.vel, c = this.powder.count;
     this.powder.setPlane(p, this.phys.n);
-    this.powder.emit({ n: c * 0.035 * k, x: p.x, y: p.y + 0.06, z: p.z, jitter: 0.45, vx: v.x * 0.55, vy: v.y * 0.4 + 2.0 + k * 1.6, vz: v.z * 0.55, spread: 3.2, size: 0.26 + k * 0.10, life: 1.25, drag: 2.0, gravity: 3.2 });
+    this.powder.emit({ n: c * 0.020 * k, x: p.x, y: p.y + 0.06, z: p.z, jitter: 0.45, vx: v.x * 0.62, vy: v.y * 0.5 + 1.6 + k * 1.4, vz: v.z * 0.62, spread: 2.8, size: 0.11 + k * 0.05, life: 0.95, drag: 2.0, gravity: 3.2 });
     this.powder.emit({ n: c * 0.012 * k, x: p.x, y: p.y + 0.05, z: p.z, jitter: 0.4, vx: v.x * 0.6, vy: v.y * 0.4 + 3.2, vz: v.z * 0.6, spread: 3.4, size: 0.02, life: 0.9, drag: 0.3, gravity: 9.8, kind: 1 });
   }
 }

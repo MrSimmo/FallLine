@@ -18,8 +18,8 @@ export class CameraRig {
 
   baseFov(speed, boost) {
     const portrait = this.cam.aspect < 1;
-    const base = portrait ? 72 : this.cam.aspect > 2 ? 50 : 54;
-    return base + (this.reduced ? 5 : 15) * smoothstep(8, 36, speed) + boost * (this.reduced ? 2 : 8);
+    const base = portrait ? 72 : this.cam.aspect > 2 ? 48 : 52;
+    return base + (this.reduced ? 5 : 13) * smoothstep(8, 36, speed) + boost * (this.reduced ? 2 : 8);
   }
 
   snap(player) {
@@ -32,7 +32,7 @@ export class CameraRig {
   ideal(player, outPos, outLook) {
     const p = player.visual, sp = player.phys.speed;
     const portrait = this.cam.aspect < 1;
-    const dist = (portrait ? 5.6 : 4.3) + smoothstep(6, 36, sp) * 0.7 + this.air * 2.0;
+    const dist = (portrait ? 5.4 : 4.15) + smoothstep(6, 36, sp) * 0.7 + this.air * 2.0;
     const h = (portrait ? 2.3 : 1.72) + this.air * 0.85;
     const sx = Math.sin(this.yaw), sz = -Math.cos(this.yaw);
     outPos.set(p.x - sx * dist, p.y + h, p.z - sz * dist);
@@ -114,16 +114,18 @@ export function attractShot() {
 }
 
 // Swoop from ahead of the skier round to the chase position.
-export function introShot(duration) {
+export function introShot(duration, hold = 0) {
   let t = 0;
   return (rig, dt, player, tp, tl) => {
     t += dt;
-    const k = smoothstep(0, 1, t / duration), p = player.visual;
-    const a = lerp(2.55, 0, k), r = lerp(7.0, 5.2, k), h = lerp(1.0, 1.95, k);
-    tp.set(p.x + Math.sin(a) * r, p.y + h, p.z + Math.cos(a) * r);
-    tl.set(p.x, p.y + lerp(1.15, 0.9, k), p.z - lerp(0, 7, k * k));
+    const k = smoothstep(hold, 1, t / duration), p = player.visual;
+    // With a hold, the shot first looks up the slope past the skier.
+    const up = hold ? 1 - smoothstep(hold * 0.8, 0.85, t / duration) : 0;
+    const a = lerp(2.55, 0, k), r = lerp(7.0 + up * 1.5, 5.0, k), h = lerp(1.0, 1.9, k);
+    tp.set(p.x + Math.sin(a) * r, p.y + h - up * 1.2, p.z + Math.cos(a) * r);
+    tl.set(p.x, p.y + lerp(1.15, 0.9, k) + up * 2.1, p.z - lerp(0, 7, k * k));
     tl.y -= lerp(0, 1.6, k * k);
-    rig.pos.copy(tp); rig.look.copy(tl); rig.fov = lerp(rig.cam.aspect < 1 ? 62 : 40, rig.baseFov(0, 0), k); rig.roll = 0; rig.yaw = 0;
+    rig.pos.copy(tp); rig.look.copy(tl); rig.fov = lerp(rig.cam.aspect < 1 ? 62 : 40 + up * 16, rig.baseFov(0, 0), k); rig.roll = 0; rig.yaw = 0;
   };
 }
 

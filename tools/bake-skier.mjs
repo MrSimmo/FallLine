@@ -96,10 +96,8 @@ const helmet = mirror((x, y, z) => {
   d = smax(d, -open, 0.010);
   d = smax(d, 1.578 - y - 0.12 * Math.max(0, z), 0.012);
   d = smin(d, smax(ell(x, y, z, [0, 1.716, -0.150], [0.104, 0.011, 0.034]), z + 0.128, 0.01), 0.018);
-  // Raised spine and vents.
+  // Raised spine.
   d -= 0.0045 * smoothstep(0.046, 0.030, Math.abs(x)) * smoothstep(1.74, 1.78, y);
-  const vent = Math.max(Math.abs(Math.abs(x) - 0.066) - 0.010, Math.abs(((z + 0.20) % 0.075) - 0.0375) - 0.022);
-  if (y > 1.775 && z > -0.09 && z < 0.09) d = smax(d, -(Math.max(vent, -(o + 0.009))), 0.005);
   return d;
 });
 

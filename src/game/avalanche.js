@@ -8,8 +8,9 @@ export class Avalanche {
 
   update(dt, playerS, course, held) {
     if (!this.active) return;
-    this.t += dt;
-    if (!held) {
+    if (held) this.speed = 6;
+    else {
+      this.t += dt;
       // Builds for ninety seconds, then keeps creeping up so every run ends eventually.
       let v = 15.5 + 9.5 * (1 - Math.exp(-this.t / 42)) + this.t * 0.022;
       const gap = playerS - this.s;

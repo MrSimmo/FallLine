@@ -102,7 +102,7 @@ export class Powder {
     const age = saturate(ip.w);
     const right = cameraWorldMatrix.element(0).xyz, up = cameraWorldMatrix.element(1).xyz;
     const near = length(ip.xyz.sub(cameraPosition));
-    const grow = select(kind.equal(1), float(1), pow(age, 0.55).mul(2.6).add(0.45));
+    const grow = select(kind.equal(1), float(1), select(kind.equal(2), pow(age, 0.55).mul(2.4).add(0.45), pow(age, 0.6).mul(2.0).add(0.4)));
     // Clumps stay small; clouds and powder swell as they thin out.
     const s = size.mul(grow).mul(step(ip.w, 0.999));
     m.positionNode = Fn((builder) => {
@@ -121,14 +121,14 @@ export class Powder {
       const hard = smoothstep(1.0, 0.55, r);
       const fadeIn = smoothstep(0.0, 0.07, vAge), fadeOut = pow(vAge.oneMinus(), 1.35);
       const cam = smoothstep(0.35, vSize.mul(1.1).add(0.9), vNear);
-      const a = select(vKind.equal(1), hard.mul(0.95), select(vKind.equal(2), soft.mul(0.50), soft.mul(0.42))).mul(fadeIn).mul(fadeOut).mul(cam);
+      const a = select(vKind.equal(1), hard.mul(0.95), select(vKind.equal(2), soft.mul(0.50), soft.mul(0.40))).mul(fadeIn).mul(fadeOut).mul(cam);
       // Lit like a small volume: top and sun side bright, underside in sky light, strong glow when backlit.
       const V3 = normalize(vWorld.sub(cameraPosition));
       const toSun = saturate(dot(V3, env.sunDir));
       const up3 = vuv.y.mul(0.5).add(0.5);
       const n = normalize(cameraWorldMatrix.mul(vec4(vuv.x, vuv.y, 0.7, 0)).xyz);
       const d = saturate(dot(n, env.sunDir).mul(0.5).add(0.5));
-      const c = env.ambient.mul(up3.mul(0.16).add(0.24)).add(env.sunColor.mul(d.mul(0.22).add(0.13).add(pow(toSun, 6.0).mul(0.34))));
+      const c = env.ambient.mul(up3.mul(0.16).add(0.27)).add(env.sunColor.mul(d.mul(0.24).add(0.17).add(pow(toSun, 6.0).mul(0.34))));
       return vec4(c.mul(0.98), a);
     })();
     // Leave motion vectors and normals of whatever is behind untouched.

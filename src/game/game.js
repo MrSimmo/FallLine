@@ -118,8 +118,9 @@ export class Game {
     if (!c.endless) for (let i = 0; i < c.length / 100; i++) this.gates.push(...c.features(i).gates);
     this.world.props.nextGate = this.gates.length ? 0 : -1;
     this.player.reset(c, 2.4); this.player.stand = 1;
-    this.countT = this.mode === 'run' ? 3.0 : 2.2; this.count = 4;
-    this.cam.cut('shot', introShot(this.countT - 0.1));
+    this.countT = this.mode === 'run' ? 3.0 : this.mode === 'avalanche' ? 3.4 : 2.2; this.count = 4;
+    // Avalanche mode lingers on the view uphill, so the slide is seen before it is behind you.
+    this.cam.cut('shot', introShot(this.countT - 0.1, this.mode === 'avalanche' ? 0.5 : 0));
     this.audio.playMusic(this.mode === 'avalanche' ? 'avalanche' : this.world.preset.music);
     this.ui.show('hud', { mode: this.mode, def: this.def, gates: this.gates.length });
     this.input.release(); this.input.active = true;
