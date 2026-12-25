@@ -7,7 +7,7 @@ import { Course } from './course.js';
 import { Terrain } from './terrain.js';
 import { createSnowMaterial, snowUniforms } from './snow-material.js';
 import { Backdrop } from './backdrop.js';
-import { Forest } from './forest.js';
+import { Forest, SHADOW_LAYER } from './forest.js';
 import { Props } from './props.js';
 import { TrailMap } from '../fx/trail.js';
 import { Powder, Snowfall } from '../fx/particles.js';
@@ -43,6 +43,7 @@ export class World {
     sun.shadow.mapSize.set(t.shadow.size, t.shadow.size);
     sun.shadow.camera.near = 1;
     sun.shadow.camera.far = 420;
+    sun.shadow.camera.layers.enable(SHADOW_LAYER);
     sun.shadow.bias = -0.0006;
     sun.shadow.normalBias = 0.05;
     sun.shadow.radius = 2.2;

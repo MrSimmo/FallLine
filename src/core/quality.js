@@ -27,7 +27,7 @@ export const TIERS = {
     taa: true, ao: true, bloom: true, motionBlur: true, shafts: true,
     shadow: { cascades: 3, size: 2048, far: 210 }, trail: 2048, particles: 65536, snowflakes: 12000,
     terrainLevels: [128, 64, 32, 16, 8], terrainRanges: [80, 170, 360, 720], viewAhead: 1150,
-    treeNear: 85, treeMid: 240, treeFar: 1100, backdrop: 512, snowDetail: 2,
+    treeNear: 70, treeMid: 210, treeFar: 1100, backdrop: 512, snowDetail: 2,
   },
 };
 export const TIER_NAMES = ['low', 'medium', 'high', 'ultra'];

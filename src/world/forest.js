@@ -155,6 +155,8 @@ function cardMaterial(cards) {
   return m;
 }
 
+export const SHADOW_LAYER = 1;
+
 // --- instancing --------------------------------------------------------------
 
 class Batch {
@@ -198,13 +200,17 @@ export class Forest {
     const models = buildTreeModels();
     const cards = bakeCards(renderer, models);
     const mat = modelMaterial();
-    this.near = {}; this.mid = {};
+    // Shadows are drawn from the reduced models on their own layer, so the detailed trees near
+    // the camera are not drawn again for every shadow cascade.
+    this.near = {}; this.mid = {}; this.shade = {};
     for (const k of Object.keys(models)) {
       const rock = isRock(+k);
       this.near[k] = new Batch(scene, models[k][0], mat, rock ? 220 : 260);
       this.mid[k] = new Batch(scene, models[k][1], mat, rock ? 1600 : 1100);
-      this.near[k].mesh.castShadow = this.near[k].mesh.receiveShadow = true;
-      this.mid[k].mesh.castShadow = this.mid[k].mesh.receiveShadow = true;
+      this.near[k].mesh.receiveShadow = this.mid[k].mesh.receiveShadow = true;
+      this.shade[k] = new Batch(scene, models[k][1], mat, rock ? 300 : 420);
+      this.shade[k].mesh.castShadow = true;
+      this.shade[k].mesh.layers.set(SHADOW_LAYER);
     }
     const quad = new THREE.BufferGeometry();
     quad.setAttribute('position', new THREE.Float32BufferAttribute([-0.5, 0, 0, 0.5, 0, 0, 0.5, 1, 0, -0.5, 1, 0], 3));
@@ -228,7 +234,9 @@ export class Forest {
     this.last.copy(p); this.lastDir.copy(dir);
     const { treeNear, treeMid, treeFar } = this.tier;
     const n2 = treeNear * treeNear, m2 = treeMid * treeMid, f2 = treeFar * treeFar;
-    for (const b of [...Object.values(this.near), ...Object.values(this.mid), this.cards]) b.n = 0;
+    const batches = [...Object.values(this.near), ...Object.values(this.mid), ...Object.values(this.shade), this.cards];
+    for (const b of batches) b.n = 0;
+    const s2 = (this.tier.shadow.far * 0.9) ** 2;
     const l = Math.hypot(dir.x, dir.z) || 1, fx = dir.x / l, fz = dir.z / l;
     const half = Math.atan(Math.tan((camera.fov * Math.PI) / 360) * camera.aspect) + 0.16;
     const cosHalf = Math.cos(Math.min(half, 1.5)), sinHalf = Math.sin(Math.min(half, 1.5));
@@ -243,6 +251,7 @@ export class Forest {
           if (r * cosHalf - f * sinHalf > 8) continue;
         }
         const kind = s[k + 5], scale = s[k + 3];
+        if (d2 < s2) this.shade[kind].add(x, s[k + 1], z, scale, s[k + 4], s[k + 6], (s[k + 6] * 7.13) % 1, 0);
         if (d2 < n2 && this.near[kind].add(x, s[k + 1], z, scale, s[k + 4], s[k + 6], (s[k + 6] * 7.13) % 1, 0)) continue;
         if (d2 < m2 || isRock(kind)) {
           if (isRock(kind) && d2 > m2 && scale < 1.1) continue;
@@ -256,6 +265,6 @@ export class Forest {
         }
       }
     }
-    for (const b of [...Object.values(this.near), ...Object.values(this.mid), this.cards]) b.flush();
+    for (const b of batches) b.flush();
   }
 }
