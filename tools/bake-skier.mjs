@@ -88,7 +88,8 @@ const gloves = mirror((x, y, z) => {
 const HC = [0, 1.700, 0.006];
 const helmet = mirror((x, y, z) => {
   const o = ell(x, y, z, HC, [0.142, 0.142, 0.162]);
-  let d = Math.max(o, -(o + 0.017));
+  // Solid, not a shell: a wall this thin meshes with holes. The face opening is cut below.
+  let d = o;
   // Ear pads drop below the shell.
   d = smin(d, ell(x, y, z, [0.108, 1.628, 0.018], [0.036, 0.060, 0.052]), 0.026);
   // Face opening with a short brim.
