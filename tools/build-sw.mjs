@@ -6,7 +6,7 @@ import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
-const SHIP = ['index.html', 'manifest.webmanifest', 'css', 'src', 'vendor', 'assets'];
+export const SHIP = ['index.html', 'manifest.webmanifest', 'css', 'src', 'vendor', 'assets'];
 const SKIP = /(\.DS_Store|LICENSE|OFL\.txt|\.map)$/;
 
 export function shippedFiles() {
