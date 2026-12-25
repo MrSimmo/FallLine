@@ -1,0 +1,71 @@
+---
+id: SKI-001
+title: Build "Fall Line", an offline-first 3D downhill ski game
+status: in-progress
+priority: P0
+created: 2026-12-25
+updated: 2026-12-25
+depends_on: []
+spec: –
+adrs: [0001]
+---
+
+## Summary
+A third-person downhill ski game for phone, tablet and desktop browsers, built to showcase quality. It installs as a PWA, runs offline for ever without contacting a server, deploys to GitHub Pages as plain files, and scales up to a high-end WebGPU renderer on machines such as M4 Macs and M4 iPad Pros.
+
+## Context
+Operator brief (chat, 2026-12-25): "design and build me a fantastic top notch polished web app third-person downhill ski game that will run on mobile, tablet and desktop browsers. Consider using something like three.js … same quality as a professional game studio … users will be 12 years old and above. My only ask is that it has a pwa that can run offline for an unlimited time period and doesnt need to check in with the server. Being able to deploy to github pages would be useful as well. If you are able to make the visuals super high quality (think pushing webgpu for m4 macs or m4 ipad pros) if the device supports it, that would be amazing".
+
+The directory was empty at the start. Test tooling is the `@playwright/test` 1.62.1 install in the parent directory.
+
+## Acceptance criteria
+- [ ] AC1 — Three modes play from the menu to a results screen: Descents (timed runs with gates, medals and a ghost), Avalanche (endless, chased), Free ride (endless, no fail state).
+- [ ] AC2 — Every mode is playable by keyboard, by touch, and by gamepad; menus are usable by keyboard and by touch.
+- [ ] AC3 — After one online visit, the game loads and a full run can be played with the network off, and nothing in the cached app expires or requires a server check.
+- [ ] AC4 — The repository root can be served as-is from a sub-path (`https://<user>.github.io/<repo>/`) with no build step and no request to any other origin.
+- [ ] AC5 — WebGPU is used when available, WebGL2 otherwise; the visual quality tier is picked for the device, can be changed in settings, and adapts when the frame rate drops.
+- [ ] AC6 — Top tier holds 60 fps or better at 1920×1080 on the M4 Pro development machine.
+- [ ] AC7 — Title, HUD and results are legible and unclipped at 375×667, 844×390, 1024×1366 and 1920×1080.
+- [ ] AC8 — Progress, best times, ghosts and settings survive a reload; corrupt or blocked storage does not stop the game.
+- [ ] AC9 — Installable: valid manifest, icons, standalone display.
+- [ ] AC10 — Content suits ages 12+: no gore, purchases, tracking, accounts or external links.
+
+## Constraints
+- No third-party code beyond three.js (named by the operator). Tests use the parent directory's Playwright.
+- No build step: what is in the repository is what is served.
+
+## Implementation notes
+- Physics needs terrain height on the CPU, so terrain is generated in JS (shared by the main thread and a worker) and never displaced on the GPU by an independent function.
+- Workers do not get import maps, so worker code must not import three.
+
+## Verification
+Playwright on Chromium with real WebGPU (Metal), Chromium with WebGL2 forced, and WebKit; an in-game autopilot drives full runs. Screenshots are read back at each AC7 viewport. Frame times are measured in-page.
+
+## Adversarial checks
+- Tab hidden and restored mid-run; resize and rotate mid-run; pause spam; quitting mid-jump.
+- Service worker update while a run is in progress; offline first-load failure; cache partially deleted.
+- localStorage disabled, full or corrupt; old save version.
+- WebGPU device loss; WebGPU absent; reduced motion; audio blocked.
+- Long endless run (precision, memory growth).
+
+## Out of scope
+- Online leaderboards, accounts, multiplayer, native app wrappers.
+
+## Open questions
+- –
+
+## Activity
+
+### 2026-12-25 09:40 — Opus 5.6 — Started
+Plan: vendor three.js; build renderer, terrain, snow, sky, forest and backdrop; skier model, physics and tricks; three modes; UI; audio; PWA; tests and attack pass.
+Assumptions: one ticket covers the build, since the parts only make sense together; the operator asked for design and build in one go.
+Base branch: main → `ticket/SKI-001-fall-line-game`
+
+### 2026-12-25 09:40 — Opus 5.6 — Decision
+**SKI-001 D1:** three.js 0.188.0 vendored into `vendor/three/` and loaded through an import map; no bundler (ADR-0001). **Rejected:** Vite or esbuild (a dependency not approved, and a build step between the repo and GitHub Pages). **Deciding factor:** the operator named three.js; everything else can be done with browser features. **Reverse by:** adding a bundler that takes `src/main.js` as its entry. **Review:** flagged
+
+### 2026-12-25 09:40 — Opus 5.6 — Decision
+**SKI-001 D2:** Bundle the Archivo variable font (OFL-1.1, 90 KB) as an asset. **Rejected:** Google Fonts link (breaks offline and AC4), system fonts (differ per device). **Reverse by:** changing `--font` in `css/main.css`. **Review:** none
+
+### 2026-12-25 09:40 — Opus 5.6 — Decision
+**SKI-001 D3:** All art, sound and music are generated by code in this repo (meshes baked by `tools/`, audio synthesised at run time). **Rejected:** downloaded models, textures or samples (licensing, size, mixed style). **Review:** none
